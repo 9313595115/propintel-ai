@@ -49,7 +49,7 @@ function AssistantInner() {
       <PageHeader eyebrow="Module F · AI assistant" title="Ask PropIntel"
         subtitle="Answers come from platform data and engine calculations. The assistant can't invent prices, legal checks or infrastructure news." />
       <div className="grid gap-6 lg:grid-cols-[300px_1fr]">
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           <Card title="Property context">
             <ValuationPicker value={vid} onChange={setVid} placeholder="No property (general questions)" />
             <p className="mt-2 text-xs text-ink-500">Choose a valuation to ask property-specific questions.</p>

@@ -2,13 +2,14 @@
 import clsx from "clsx";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   BarChart3, Bookmark, Bot, Calculator, FileText, GitCompare, Home, LineChart, LogOut, MapPinned, Menu,
-  Presentation, Shield, Sparkles, User as UserIcon, X, BookOpen, CreditCard,
+  Presentation, Search, Shield, Sparkles, User as UserIcon, X, BookOpen, CreditCard, History, Settings,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { Logo } from "./Brand";
+import { CommandPalette, type PaletteItem } from "./CommandPalette";
 import { Badge } from "./ui";
 
 const NAV = [
@@ -22,6 +23,7 @@ const NAV = [
     { href: "/assistant", label: "AI assistant", icon: Bot },
   ] },
   { section: "Library", items: [
+    { href: "/valuations", label: "My valuations", icon: History },
     { href: "/saved", label: "Saved properties", icon: Bookmark },
     { href: "/reports", label: "Reports", icon: FileText },
   ] },
@@ -37,7 +39,27 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const isActive = (href: string) => path === href || (href !== "/dashboard" && path.startsWith(href + "/")) || path.startsWith(href + "?");
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  // A saved result (/valuation/12) belongs to "My valuations", not to the "Value a property" form.
+  const current = /^\/valuation\/\d+/.test(path) ? "/valuations" : path;
+  const isActive = (href: string) => current === href || (href !== "/dashboard" && current.startsWith(href + "/"));
+
+  // Ctrl+K / ⌘K opens the quick switcher from anywhere in the app.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setPaletteOpen((o) => !o); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+  useEffect(() => { setOpen(false); setPaletteOpen(false); }, [path]);
+
+  const pages = useMemo<PaletteItem[]>(() => [
+    ...NAV.flatMap((g) => g.items.map((i) => ({ id: `p${i.href}`, group: "Pages" as const, label: i.label, href: i.href, icon: i.icon, keywords: g.section }))),
+    { id: "p/account", group: "Pages", label: "Account & privacy", href: "/account", icon: Settings, keywords: "profile export delete data" },
+    { id: "p/privacy", group: "Pages", label: "Privacy notice & terms", href: "/privacy", icon: BookOpen, keywords: "legal disclaimer dpdp" },
+    ...(user?.role === "admin" ? [{ id: "p/admin", group: "Pages" as const, label: "Admin console", href: "/admin", icon: Shield, keywords: "users imports models" }] : []),
+  ], [user?.role]);
 
   const sidebar = (
     <nav className="flex h-full flex-col">
@@ -81,6 +103,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           className="mt-1 flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] text-ink-300 hover:bg-white/5 hover:text-white">
           <LogOut className="h-4 w-4" /> Sign out
         </button>
+        <Link href="/privacy" className="mt-1 block px-2.5 text-[11px] text-ink-400 hover:text-white">Privacy & terms</Link>
       </div>
     </nav>
   );
@@ -95,19 +118,28 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       )}
       <div className="lg:pl-60">
-        <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-line bg-paper/90 px-4 backdrop-blur sm:px-8">
+        <header className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-line bg-paper/90 px-3 backdrop-blur sm:gap-3 sm:px-8">
           <button className="rounded-md p-1.5 hover:bg-paper-2 lg:hidden" onClick={() => setOpen(!open)} aria-label="Menu">
             {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
-          <div className="flex min-w-0 items-center gap-2 text-xs text-warn-800">
-            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-warn-600" />
-            <span className="truncate"><b>Prototype</b> · all market figures are synthetic demonstration data, not real Ahmedabad transactions</span>
-          </div>
-          <div className="ml-auto flex items-center gap-2">
-            {user?.is_demo && <Badge tone="dark"><BarChart3 className="h-3 w-3" /> Investor demo</Badge>}
-            <Badge tone="brand">{user?.plan.name}</Badge>
+          <button onClick={() => setPaletteOpen(true)} aria-label="Search (Ctrl+K)"
+            className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-lg border border-line bg-white px-3 text-left text-sm text-ink-400 hover:border-ink-300 sm:max-w-sm">
+            <Search className="h-4 w-4 shrink-0" />
+            <span className="truncate">Search properties, localities…</span>
+            <kbd className="ml-auto hidden shrink-0 rounded border border-line px-1.5 py-0.5 text-[10px] text-ink-500 sm:inline">Ctrl K</kbd>
+          </button>
+          <div className="ml-auto flex shrink-0 items-center gap-2">
+            <span title="All market figures are synthetic demonstration data, not real Ahmedabad transactions."
+              className="inline-flex items-center gap-1.5 rounded-full bg-warn-50 px-2.5 py-1 text-[11px] font-medium text-warn-800">
+              <span className="h-1.5 w-1.5 rounded-full bg-warn-600" />
+              <span className="sm:hidden">Demo data</span>
+              <span className="hidden sm:inline">Prototype · synthetic data</span>
+            </span>
+            {user?.is_demo && <span className="hidden md:inline-flex"><Badge tone="dark"><BarChart3 className="h-3 w-3" /> Investor demo</Badge></span>}
+            <span className="hidden sm:inline-flex"><Badge tone="brand">{user?.plan.name}</Badge></span>
           </div>
         </header>
+        <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} pages={pages} />
         <main className="mx-auto max-w-[1240px] px-4 py-8 sm:px-8">{children}</main>
       </div>
     </div>

@@ -2,7 +2,7 @@
 /** Small, consistent UI building blocks used across every page. */
 import clsx from "clsx";
 import Link from "next/link";
-import { AlertTriangle, Info, Loader2 } from "lucide-react";
+import { AlertTriangle, ChevronRight, Info, Loader2 } from "lucide-react";
 import { useEffect, type ButtonHTMLAttributes, type ReactNode } from "react";
 
 /** Sets the browser tab title, e.g. "Compare properties · PropIntel AI". */
@@ -102,11 +102,33 @@ export function Spinner({ label = "Loading…" }: { label?: string }) {
   return <div className="flex items-center gap-2 py-10 text-sm text-ink-500"><Loader2 className="h-4 w-4 animate-spin" />{label}</div>;
 }
 
-export function PageHeader({ title, subtitle, actions, eyebrow }: { title: ReactNode; subtitle?: ReactNode; actions?: ReactNode; eyebrow?: ReactNode }) {
+export type Crumb = { label: string; href?: string };
+
+/** "Dashboard › My valuations › 3 BHK Apartment" trail shown above detail-page titles. */
+export function Breadcrumbs({ items }: { items: Crumb[] }) {
+  return (
+    <nav aria-label="Breadcrumb" className="mb-2">
+      <ol className="flex flex-wrap items-center gap-1 text-xs text-ink-500">
+        {items.map((c, i) => (
+          <li key={i} className="flex items-center gap-1">
+            {i > 0 && <ChevronRight className="h-3 w-3 text-ink-300" aria-hidden />}
+            {c.href && i < items.length - 1
+              ? <Link href={c.href} className="hover:text-ink-900 hover:underline">{c.label}</Link>
+              : <span aria-current={i === items.length - 1 ? "page" : undefined} className="text-ink-700">{c.label}</span>}
+          </li>
+        ))}
+      </ol>
+    </nav>
+  );
+}
+
+export function PageHeader({ title, subtitle, actions, eyebrow, crumbs }:
+  { title: ReactNode; subtitle?: ReactNode; actions?: ReactNode; eyebrow?: ReactNode; crumbs?: Crumb[] }) {
   useDocumentTitle(typeof title === "string" ? title : null);
   return (
     <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-      <div>
+      <div className="min-w-0">
+        {crumbs && <Breadcrumbs items={crumbs} />}
         {eyebrow && <div className="label mb-1.5">{eyebrow}</div>}
         <h1 className="font-display text-[28px] leading-tight text-ink-900 sm:text-[32px]">{title}</h1>
         {subtitle && <p className="mt-1.5 max-w-2xl text-sm text-ink-500">{subtitle}</p>}
@@ -139,7 +161,7 @@ export function EmptyState({ title, body, action }: { title: string; body?: stri
 
 export function Segmented<T extends string>({ value, options, onChange }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
   return (
-    <div className="inline-flex rounded-lg border border-line bg-paper p-0.5">
+    <div className="inline-flex max-w-full flex-wrap rounded-lg border border-line bg-paper p-0.5">
       {options.map((o) => (
         <button key={o.value} type="button" onClick={() => onChange(o.value)}
           className={clsx("rounded-md px-3 py-1.5 text-xs font-medium transition-colors",

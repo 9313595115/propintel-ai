@@ -2,7 +2,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Check, Clock } from "lucide-react";
-import { MarketingFooter, MarketingNav } from "@/components/Marketing";
+import { PublicShell } from "@/components/Marketing";
 import { Badge, Button, ErrorBox, Notice, Spinner } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -26,8 +26,7 @@ export default function Pricing() {
     setBusy("");
   };
   return (
-    <div className="bg-paper">
-      <MarketingNav />
+    <PublicShell>
       <section className="mx-auto max-w-6xl px-5 py-16">
         <div className="max-w-2xl">
           <div className="label">Pricing</div>
@@ -70,7 +69,6 @@ export default function Pricing() {
           })}
         </div>
       </section>
-      <MarketingFooter />
-    </div>
+    </PublicShell>
   );
 }

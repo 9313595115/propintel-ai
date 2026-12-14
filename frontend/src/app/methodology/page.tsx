@@ -1,5 +1,5 @@
 "use client";
-import { MarketingFooter, MarketingNav } from "@/components/Marketing";
+import { PublicShell } from "@/components/Marketing";
 import { Badge, Notice, Spinner } from "@/components/ui";
 import { inr, num, pct } from "@/lib/format";
 import { useFetch } from "@/lib/useFetch";
@@ -19,8 +19,7 @@ export default function Methodology() {
   const { data, loading } = useFetch<any>("/api/methodology");
   const m = data?.model?.metrics;
   return (
-    <div className="bg-paper">
-      <MarketingNav />
+    <PublicShell>
       <main className="mx-auto max-w-5xl px-5 py-16">
         <div className="label">Methodology</div>
         <h1 className="mt-2 font-display text-4xl tracking-tight sm:text-5xl">How PropIntel estimates value</h1>
@@ -61,7 +60,6 @@ export default function Methodology() {
           <li>No title, ownership, RERA or approval checks are performed.</li>
         </ul>
       </main>
-      <MarketingFooter />
-    </div>
+    </PublicShell>
   );
 }

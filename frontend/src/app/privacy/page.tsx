@@ -1,4 +1,4 @@
-import { MarketingFooter, MarketingNav } from "@/components/Marketing";
+import { PublicShell } from "@/components/Marketing";
 
 export const metadata = { title: "Privacy & terms · PropIntel AI" };
 
@@ -11,8 +11,7 @@ const S = ({ id, title, children }: { id?: string; title: string; children: Reac
 
 export default function Privacy() {
   return (
-    <div className="bg-paper">
-      <MarketingNav />
+    <PublicShell>
       <main className="mx-auto max-w-3xl px-5 py-16">
         <div className="label">Legal</div>
         <h1 className="mt-2 font-display text-4xl tracking-tight">Privacy notice, terms & disclaimers</h1>
@@ -42,7 +41,6 @@ export default function Privacy() {
           </ul>
         </S>
       </main>
-      <MarketingFooter />
-    </div>
+    </PublicShell>
   );
 }

@@ -28,7 +28,7 @@ export default function Reports() {
     <>
       <PageHeader eyebrow="Module G · Reports" title="Property reports" subtitle="Professional PDF reports with valuation, comparables, trends, scenarios, rental and investment analysis, risks and data sources." />
       <div className="grid gap-6 lg:grid-cols-[340px_1fr]">
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           <Card title="Generate a report">
             <ValuationPicker value={vid} onChange={setVid} />
             <Button className="mt-3 w-full" disabled={!vid} loading={busy === "new"} onClick={generate}><FileText className="h-4 w-4" /> Generate & download PDF</Button>

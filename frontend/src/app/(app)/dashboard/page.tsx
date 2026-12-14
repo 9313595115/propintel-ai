@@ -28,7 +28,7 @@ export default function Dashboard() {
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1.6fr_1fr]">
-        <Card title="Recent valuations" action={<Link href="/valuation" className="text-xs text-brand-700">New →</Link>}>
+        <Card title="Recent valuations" action={<Link href="/valuations" className="text-xs text-brand-700">View all →</Link>}>
           {d.recent_valuations.length === 0 ? (
             <EmptyState title="No valuations yet" body="Value your first property to see its estimate, scenarios and risks."
               action={<LinkButton href="/valuation">Start a valuation</LinkButton>} />

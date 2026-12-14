@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { DemoButton, MarketingFooter, MarketingNav } from "@/components/Marketing";
+import { DemoButton, PublicShell } from "@/components/Marketing";
 import { Badge, Notice } from "@/components/ui";
 import { AXIS, GRID, SERIES } from "@/lib/chartColors";
 import { inr, num } from "@/lib/format";
@@ -33,8 +33,7 @@ export default function Investors() {
   );
 
   return (
-    <div className="bg-paper">
-      <MarketingNav />
+    <PublicShell>
       <header className="mx-auto max-w-6xl px-5 pb-6 pt-16">
         <div className="label">Investor presentation</div>
         <h1 className="mt-2 max-w-3xl font-display text-4xl tracking-tight sm:text-5xl">Independent property intelligence for India, starting in Ahmedabad</h1>
@@ -97,7 +96,6 @@ export default function Investors() {
           <div className="mt-5 flex justify-center"><DemoButton size="lg" /></div>
         </section>
       </main>
-      <MarketingFooter />
-    </div>
+    </PublicShell>
   );
 }

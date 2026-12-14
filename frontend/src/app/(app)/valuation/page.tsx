@@ -66,7 +66,7 @@ export default function NewValuation() {
         actions={<Button variant="secondary" onClick={fillSample} type="button"><Wand2 className="h-4 w-4" /> Fill sample property</Button>} />
       {gate && <div className="mb-6"><UpgradeGate message={gate} /></div>}
       <form onSubmit={submit} className="grid gap-6 lg:grid-cols-[1fr_320px]">
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           <Card title="1. Location">
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="City"><select className="input" disabled><option>Ahmedabad</option></select></Field>

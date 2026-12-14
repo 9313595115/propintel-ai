@@ -18,7 +18,8 @@ export default function LocalityDetail() {
   const path = l.forecast.path.map((p: any) => ({ ...p }));
   return (
     <>
-      <PageHeader eyebrow="Locality intelligence · Ahmedabad" title={l.name} subtitle={l.description}
+      <PageHeader crumbs={[{ label: "Dashboard", href: "/dashboard" }, { label: "Localities", href: "/localities" }, { label: l.name }]}
+        eyebrow="Locality intelligence · Ahmedabad" title={l.name} subtitle={l.description}
         actions={<><SyntheticBadge /><LinkButton href={`/forecast?locality=${l.id}`} variant="secondary" size="sm">Edit scenarios</LinkButton>
           <LinkButton href="/valuation" size="sm">Value a property here</LinkButton></>} />
 

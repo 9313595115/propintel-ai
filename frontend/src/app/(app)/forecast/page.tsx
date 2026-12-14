@@ -48,7 +48,7 @@ function ForecastInner() {
       <PageHeader eyebrow="Module B · Forecast" title="Future price scenarios"
         subtitle="Conservative, base and optimistic paths over 1, 3 and 5 years. Forecasts run at locality level; property values follow their locality." />
       <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           <Card title="What to project">
             <Segmented value={mode} onChange={(m) => { setMode(m); setRes(null); }}
               options={[{ value: "property", label: "A valued property" }, { value: "locality", label: "A locality" }]} />
@@ -81,7 +81,7 @@ function ForecastInner() {
           </Card>
         </div>
 
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           <ErrorBox error={err} />
           {!res && !busy && <Notice tone="info">Choose a valued property or a locality to see its scenarios.</Notice>}
           {busy && !res && <Spinner label="Projecting scenarios…" />}
@@ -100,16 +100,18 @@ function ForecastInner() {
                   ))}
                 </div>
                 <ScenarioChart path={res.path} />
-                <table className="table-base mt-3">
-                  <thead><tr><th>Scenario</th><th className="text-right">Growth/yr</th><th className="text-right">1 yr</th><th className="text-right">3 yrs</th><th className="text-right">5 yrs</th></tr></thead>
-                  <tbody>
-                    {Object.entries(res.scenarios).map(([k, s]: any) => (
-                      <tr key={k}><td className="capitalize">{k}</td><td className="num text-right">{s.cagr_pct}%</td>
-                        {["1", "3", "5"].map((h) => <td key={h} className="num text-right">{fmt(s.values[h])}</td>)}</tr>
-                    ))}
-                    <tr className="text-ink-500"><td>Base 80% band</td><td />{["1", "3", "5"].map((h) => <td key={h} className="num text-right text-xs">{fmt(res.base_band_80pct[h].low)} – {fmt(res.base_band_80pct[h].high)}</td>)}</tr>
-                  </tbody>
-                </table>
+                <div className="mt-3 overflow-x-auto">
+                  <table className="table-base">
+                    <thead><tr><th>Scenario</th><th className="text-right">Growth/yr</th><th className="text-right">1 yr</th><th className="text-right">3 yrs</th><th className="text-right">5 yrs</th></tr></thead>
+                    <tbody>
+                      {Object.entries(res.scenarios).map(([k, s]: any) => (
+                        <tr key={k}><td className="capitalize">{k}</td><td className="num text-right">{s.cagr_pct}%</td>
+                          {["1", "3", "5"].map((h) => <td key={h} className="num text-right">{fmt(s.values[h])}</td>)}</tr>
+                      ))}
+                      <tr className="text-ink-500"><td>Base 80% band</td><td />{["1", "3", "5"].map((h) => <td key={h} className="num text-right text-xs">{fmt(res.base_band_80pct[h].low)} – {fmt(res.base_band_80pct[h].high)}</td>)}</tr>
+                    </tbody>
+                  </table>
+                </div>
               </Card>
               <div className="grid gap-6 xl:grid-cols-2">
                 <Card title="Growth drivers (base case)" subtitle="Each line adds to the base annual growth rate">

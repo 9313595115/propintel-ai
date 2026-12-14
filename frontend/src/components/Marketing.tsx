@@ -4,15 +4,18 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Menu, X } from "lucide-react";
 import { useAuth } from "@/lib/auth";
+import { AppShell } from "./AppShell";
 import { Logo } from "./Brand";
 import { Button, LinkButton } from "./ui";
 
 export function DemoButton({ size = "md", variant = "primary", label = "Launch investor demo" }:
   { size?: "sm" | "md" | "lg"; variant?: "primary" | "dark" | "secondary"; label?: string }) {
-  const { demoLogin } = useAuth();
+  const { demoLogin, user } = useAuth();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  // Already signed in: never swap a real account for the demo one.
+  if (user) return <LinkButton href="/dashboard" size={size} variant={variant}>Go to your dashboard</LinkButton>;
   return (
     <span className="inline-flex flex-col">
       <Button size={size} variant={variant} loading={busy} onClick={async () => {
@@ -90,5 +93,25 @@ export function MarketingFooter() {
         </p>
       </div>
     </footer>
+  );
+}
+
+/**
+ * Layout for public pages (pricing, methodology, investors, privacy).
+ * Signed-out visitors get the marketing header and footer; signed-in users stay inside
+ * the app sidebar, so moving between product pages never "leaves" the app.
+ */
+export function PublicShell({ children }: { children: React.ReactNode }) {
+  const { user } = useAuth();
+  if (user) {
+    // Cancel the app shell's own padding so these full-width pages keep their spacing.
+    return <AppShell><div className="-mx-4 -my-8 sm:-mx-8">{children}</div></AppShell>;
+  }
+  return (
+    <div className="bg-paper">
+      <MarketingNav />
+      {children}
+      <MarketingFooter />
+    </div>
   );
 }

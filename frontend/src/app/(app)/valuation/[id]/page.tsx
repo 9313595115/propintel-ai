@@ -71,7 +71,8 @@ export default function ValuationResult() {
 
   return (
     <>
-      <PageHeader eyebrow={`Valuation #${v.id} · ${p.id} · model ${v.model_version}`} title={title}
+      <PageHeader crumbs={[{ label: "Dashboard", href: "/dashboard" }, { label: "My valuations", href: "/valuations" }, { label: `#${v.id}` }]}
+        eyebrow={`Valuation #${v.id} · ${p.id} · model ${v.model_version}`} title={title}
         subtitle={`${num(p.carpet_area)} sq ft carpet${p.building_age ? ` · ${p.building_age} yrs old` : ""}${p.floor != null && p.total_floors ? ` · floor ${p.floor} of ${p.total_floors}` : ""} · ${p.furnishing} · ${p.condition}${p.project_matched ? ` · ${p.project_matched}` : ""}`}
         actions={<>
           <Button variant="secondary" onClick={toggleSave} loading={busy === "save"}>
@@ -171,16 +172,18 @@ export default function ValuationResult() {
         <Card title="Future value scenarios" subtitle={`Locality-level scenarios applied to this estimate · forecast confidence: ${v.forecast.confidence_level}`}
           action={<Link href={`/forecast?valuation=${v.id}`} className="text-xs text-brand-700">Edit assumptions →</Link>}>
           <ScenarioChart path={v.forecast.path} />
-          <table className="table-base mt-3">
-            <thead><tr><th>Scenario</th><th className="text-right">Growth/yr</th><th className="text-right">1 yr</th><th className="text-right">3 yrs</th><th className="text-right">5 yrs</th></tr></thead>
-            <tbody>{Object.entries(v.forecast.scenarios).map(([k, s]: any) => (
-              <tr key={k}><td className="capitalize">{k}</td><td className="num text-right">{s.cagr_pct}%</td>
-                <td className="num text-right">{inr(s.values["1"])}</td><td className="num text-right">{inr(s.values["3"])}</td><td className="num text-right font-medium">{inr(s.values["5"])}</td></tr>
-            ))}</tbody>
-          </table>
+          <div className="mt-3 overflow-x-auto">
+            <table className="table-base">
+              <thead><tr><th>Scenario</th><th className="text-right">Growth/yr</th><th className="text-right">1 yr</th><th className="text-right">3 yrs</th><th className="text-right">5 yrs</th></tr></thead>
+              <tbody>{Object.entries(v.forecast.scenarios).map(([k, s]: any) => (
+                <tr key={k}><td className="capitalize">{k}</td><td className="num text-right">{s.cagr_pct}%</td>
+                  <td className="num text-right">{inr(s.values["1"])}</td><td className="num text-right">{inr(s.values["3"])}</td><td className="num text-right font-medium">{inr(s.values["5"])}</td></tr>
+              ))}</tbody>
+            </table>
+          </div>
           <p className="mt-3 text-xs text-ink-500">{v.forecast.limitations[0]}</p>
         </Card>
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           <Card title="Investment score" subtitle={`${v.investment_score.score}/100 · Grade ${v.investment_score.grade} (${v.investment_score.label})`}>
             <div className="space-y-2.5">
               {v.investment_score.breakdown.map((b: any) => (

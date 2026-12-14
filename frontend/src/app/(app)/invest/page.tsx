@@ -43,7 +43,7 @@ function InvestInner() {
       <PageHeader eyebrow="Module C · Investment analysis" title="Investment calculator"
         subtitle="Every assumption is editable and every formula is shown. Start from a valued property or enter your own numbers." />
       <div className="grid gap-6 lg:grid-cols-[340px_1fr]">
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           <Card title="Start from">
             <ValuationPicker value={vid} onChange={setVid} placeholder="Blank calculator (custom numbers)" />
             <p className="mt-2 text-xs text-ink-500">Prefills price (asking or estimate), rent estimate and base-case appreciation.</p>
@@ -68,7 +68,7 @@ function InvestInner() {
           ) : <Spinner />}
         </div>
 
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           <ErrorBox error={err} />
           {res && (
             <>

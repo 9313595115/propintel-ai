@@ -42,7 +42,7 @@ function Overview() {
   if (loading) return <Spinner />;
   if (!d) return <ErrorBox error={error} />;
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Stat label="Users" value={num(d.users)} sub={`${d.active_users} active`} />
         <Stat label="Valuations" value={num(d.valuations)} sub={`${d.valuations_7d} in last 7 days`} />
@@ -126,7 +126,7 @@ function Sources() {
   const set = (k: string) => (e: any) => setForm({ ...form, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value });
   if (loading) return <Spinner />;
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       <Notice tone="info">Register every source with its licence status before importing. Sources marked <b>pending</b> or <b>not_permitted</b> must not be used commercially. PropIntel does not scrape portals.</Notice>
       <Card title="Data sources" action={<Button size="sm" onClick={() => setForm({ ...EMPTY_SRC })}>Add source</Button>}>
         <ErrorBox error={error} />
@@ -192,7 +192,7 @@ function Imports() {
   };
   return (
     <div className="grid gap-6 lg:grid-cols-[360px_1fr]">
-      <div className="space-y-4">
+      <div className="min-w-0 space-y-4">
         <Card title="Import CSV / Excel" subtitle="Rows are validated, deduplicated and labelled with their price type. Existing history is never overwritten.">
           <div className="space-y-3">
             <Field label="Data source"><select className="input" value={sid} onChange={(e) => setSid(e.target.value)}>
@@ -244,7 +244,7 @@ function Models() {
   const active = data?.versions.find((v: any) => v.is_active);
   const m = active?.metrics;
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       <ErrorBox error={error || err} />
       <Notice>All accuracy figures below are measured on <b>synthetic</b> hold-out data. They show the pipeline works; they are not real-world accuracy claims.</Notice>
       {m && (
@@ -308,7 +308,7 @@ function Billing() {
     try { await api(`/api/admin/plans/${p.id}`, { method: "PATCH", body: { is_active: !p.is_active } }); reload(); } catch (e) { setErr((e as Error).message); }
   };
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       <Notice>Prices are <b>hypothetical</b> and configurable. No payment gateway is connected: subscriptions are activated in demo mode without charging anyone.</Notice>
       <Card title="Plans">
         <ErrorBox error={err} />
