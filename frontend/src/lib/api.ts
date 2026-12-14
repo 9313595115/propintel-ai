@@ -6,7 +6,19 @@ export const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000
 const TOKEN_KEY = "pi_token";
 
 export class ApiError extends Error {
-  constructor(public status: number, message: string) { super(message); }
+  /** For validation errors (422): plain-language message per field name, so forms can show it beside the field. */
+  public fields: Record<string, string> = {};
+  constructor(public status: number, message: string, fields?: Record<string, string>) {
+    super(message);
+    if (fields) this.fields = fields;
+  }
+}
+
+function fieldsFrom(body: any): Record<string, string> {
+  const d = body?.detail;
+  if (!Array.isArray(d)) return {};
+  return Object.fromEntries(d.filter((e: any) => Array.isArray(e?.loc))
+    .map((e: any) => [String(e.loc[e.loc.length - 1]), friendlyFieldError(e)]));
 }
 
 export const getToken = () => (typeof window === "undefined" ? null : localStorage.getItem(TOKEN_KEY));
@@ -45,7 +57,7 @@ export async function api<T = any>(path: string, opts: { method?: string; body?:
   const body = res.headers.get("content-type")?.includes("json") ? await res.json() : await res.text();
   if (!res.ok) {
     if (res.status === 401 && typeof window !== "undefined") window.dispatchEvent(new Event("pi:unauthorized"));
-    throw new ApiError(res.status, messageFrom(body, res.status));
+    throw new ApiError(res.status, messageFrom(body, res.status), fieldsFrom(body));
   }
   return body as T;
 }
