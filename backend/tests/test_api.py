@@ -178,3 +178,17 @@ def test_upgrade_message_is_plain_language(client, free):
     msg = r.json()["detail"]
     assert msg.startswith("Property comparison is included in the") and "Individual Report" not in msg
     assert "Premium" in msg
+
+
+def test_dashboard_flags_attention_and_maps_properties(client, investor):
+    # An asking price far above the estimate must show up in "Needs attention".
+    vid = _value(client, investor, asking_price=60_000_000).json()["id"]
+    d = client.get("/api/dashboard", headers=investor).json()
+    assert "portfolio_value" not in d                      # vanity total removed
+    mine = next(p for p in d["properties"] if p["id"] == vid)
+    assert mine["lat"] and mine["lon"] and mine["attention_count"] >= 1
+    flagged = next(a for a in d["attention"] if a["valuation_id"] == vid)
+    assert flagged["items"][0]["level"] == "high"
+    assert d["counts"]["needs_attention"] >= 1
+    # Market moves list the user's localities first, and stay labelled as demo data.
+    assert d["market_snapshot"][0]["yours"] is True and d["data_label"] == "synthetic_demo"

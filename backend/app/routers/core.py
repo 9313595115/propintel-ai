@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 from ..config import get_settings
 from ..database import get_db
 from ..engines import datastore, explainer, forecast, investment
+from ..engines import valuation as valuation_engine
 from ..models import (
     CONDITIONS, FURNISHING, PROPERTY_TYPES, ForecastResult, Infrastructure, Locality, Plan, Project,
     ModelVersion, PropertyComparison, Report, SavedProperty, Subscription, User, ValuationResult,
@@ -50,6 +51,35 @@ def plans(db: Session = Depends(get_db)):
 
 
 # ---- Dashboard -------------------------------------------------------------------------------
+# Medium-level risks still worth flagging on the dashboard (all "high" risks are flagged).
+ATTENTION_MEDIUM = {"Asking price above estimate", "Low valuation confidence", "Unusual property for our data"}
+_SEVERITY = {"high": 0, "medium": 1, "info": 2}
+
+
+def _attention(v: ValuationResult, current_model: str) -> list[dict]:
+    """Items on a saved valuation that need the user's attention. Uses only what the
+    valuation already stored (its risks, confidence, model version): nothing new is invented."""
+    items = []
+    for r in v.result.get("risks", []):
+        if r.get("level") == "high" or (r.get("level") == "medium" and r.get("title") in ATTENTION_MEDIUM):
+            items.append({"level": r["level"], "title": r["title"], "detail": r.get("detail")})
+    if v.model_version and v.model_version != current_model:
+        items.append({"level": "info", "title": "Valued with an older model",
+                      "detail": f"This estimate used model {v.model_version}; the current one is {current_model}. "
+                                "Value it again to get an up-to-date figure."})
+    return sorted(items, key=lambda i: _SEVERITY.get(i["level"], 3))
+
+
+def _market_move(txn, loc: Locality) -> dict:
+    s = datastore.quarterly_index(txn, loc.id)
+    q = float(s.iloc[-1] / s.iloc[-2] - 1) * 100 if len(s) >= 2 else None
+    yoy = float(s.iloc[-1] / s.iloc[-5] - 1) * 100 if len(s) >= 5 else None
+    return {"id": loc.id, "name": loc.name, "median_psf": round(float(s.iloc[-1])) if len(s) else None,
+            "qoq_pct": round(q, 1) if q is not None else None, "yoy_pct": round(yoy, 1) if yoy is not None else None,
+            "latest_quarter": str(s.index[-1]) if len(s) else None,
+            "spark": [round(float(x)) for x in s.iloc[-12:]]}
+
+
 @router.get("/dashboard")
 def dashboard(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     vals = db.scalars(select(ValuationResult).where(ValuationResult.user_id == user.id)
@@ -59,22 +89,33 @@ def dashboard(user: User = Depends(get_current_user), db: Session = Depends(get_
     plan = active_plan(db, user)
     data = datastore.load(db)
     txn = data["txn"]
-    snap = []
-    for l in db.scalars(select(Locality).order_by(Locality.name)):
-        s = datastore.quarterly_index(txn, l.id)
-        yoy = float(s.iloc[-1] / s.iloc[-5] - 1) * 100 if len(s) >= 5 else None
-        snap.append({"id": l.id, "name": l.name, "median_psf": round(float(s.iloc[-1])) if len(s) else None,
-                     "yoy_pct": round(yoy, 1) if yoy is not None else None,
-                     "spark": [round(float(x)) for x in s.iloc[-12:]]})
+    current_model = valuation_engine.get_model(db)["version"]
+    saved_ids = set(db.scalars(select(SavedProperty.valuation_id).where(SavedProperty.user_id == user.id)))
+
+    properties, attention = [], []
+    for v in vals[:50]:
+        p = v.result.get("property", {})
+        items = _attention(v, current_model)
+        properties.append({**to_summary(v), "lat": p.get("latitude"), "lon": p.get("longitude"),
+                           "locality_id": p.get("locality_id"), "saved": v.id in saved_ids,
+                           "attention_count": len(items)})
+        if items:
+            attention.append({"valuation_id": v.id, "title": property_title(p), "items": items})
+
+    localities = list(db.scalars(select(Locality).order_by(Locality.name)))
+    mine = {p["locality_id"] for p in properties}
+    moves = [_market_move(txn, l) | {"yours": l.id in mine} for l in localities]
+    moves.sort(key=lambda m: (not m["yours"], m["name"]))
     return {
         "user": {"name": user.full_name, "plan": plan.name, "plan_code": plan.code},
         "usage": {"valuations_this_month": used, "quota": plan.limits.get("valuations_per_month")},
-        "counts": {"valuations": len(vals),
-                   "saved": db.scalar(select(func.count(SavedProperty.id)).where(SavedProperty.user_id == user.id)),
+        "counts": {"valuations": len(vals), "needs_attention": len(attention),
+                   "saved": len(saved_ids),
                    "reports": db.scalar(select(func.count(Report.id)).where(Report.user_id == user.id))},
-        "recent_valuations": [to_summary(v) for v in vals[:6]],
-        "portfolio_value": sum(v.estimated_value for v in vals[:10]),
-        "market_snapshot": snap, "data_label": "synthetic_demo",
+        "properties": properties,
+        "recent_valuations": properties[:6],
+        "attention": attention[:8],
+        "market_snapshot": moves, "data_as_of": datastore.AS_OF.isoformat(), "data_label": "synthetic_demo",
     }
 
 

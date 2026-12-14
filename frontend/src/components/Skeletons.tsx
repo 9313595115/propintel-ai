@@ -73,7 +73,8 @@ export function PageSkeleton({ variant, label }: { variant: Variant; label?: str
       {variant === "dashboard" && (<>
         <HeaderSkel actions />
         <StatsSkel />
-        <div className="mt-6 grid gap-6 lg:grid-cols-[1.6fr_1fr]"><CardSkel lines={6} /><CardSkel lines={6} /></div>
+        <div className="mt-6 grid gap-6 lg:grid-cols-[1.6fr_1fr]"><div className="card p-5"><Skeleton className="h-[300px] w-full rounded-xl" /></div><CardSkel lines={6} /></div>
+        <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{Array.from({ length: 3 }).map((_, i) => <CardSkel key={i} lines={3} />)}</div>
       </>)}
       {variant === "detail" && (<>
         <HeaderSkel crumbs actions />

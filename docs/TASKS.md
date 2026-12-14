@@ -15,7 +15,7 @@ Updated: 14 Dec 2026
 - [x] 1a Fix bugs A1–A12 from the audit
 - [x] 1b Navigation: one consistent app shell, breadcrumbs, quick property switcher
 - [x] 1c Design system pass: spacing, typography, page titles, favicon, skeleton loading, empty states
-- [ ] 1d Dashboard redesign: portfolio map, property cards, alerts / "what changed"
+- [x] 1d Dashboard redesign: map of your properties, property cards, "Needs a second look" list built from each valuation's own risk checks, price moves per locality (last quarter and last year, labelled synthetic). Removed the "Value analysed" total. Note: on phones the map can catch a one-finger scroll; revisit in 1h.
 - [ ] 1e Valuation form: map pin picker, lakh/crore display, step progress, styled validation
 - [ ] 1f Valuation result: sticky summary + action bar, section tabs, better map, phone tables
 - [ ] 1g Charts: hover tooltips everywhere, table view toggle, consistent axes
