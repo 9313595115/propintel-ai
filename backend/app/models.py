@@ -1,0 +1,395 @@
+"""
+Database tables (the "data model").
+
+Each class below is one table. Reading guide:
+- `Mapped[int]` declares a column and its Python type.
+- `ForeignKey("localities.id")` links one table to another (a relationship).
+- `index=True` makes look-ups on that column fast.
+
+INTEGRITY RULE: every price observation carries a `price_type` from PRICE_TYPES,
+and synthetic rows are flagged. We never overwrite price history. A new
+observation is always a new row with its own date.
+"""
+from __future__ import annotations
+
+import uuid
+from datetime import date, datetime, timezone
+
+from sqlalchemy import (
+    JSON, Boolean, CheckConstraint, Date, DateTime, Float, ForeignKey, Index,
+    Integer, String, Text, UniqueConstraint,
+)
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from .database import Base
+
+# ---- Controlled vocabularies -------------------------------------------------
+PRICE_TYPES = (
+    "verified_transaction",   # registered sale deed / licensed registry data
+    "advertised_listing",     # asking price seen in a listing
+    "government_guidance",    # Jantri / ready-reckoner rate
+    "developer_quote",        # price quoted by builder
+    "user_submitted",         # entered by a platform user
+    "synthetic_demo",         # generated for demonstration only, NOT real
+)
+PROPERTY_TYPES = ("Apartment", "Villa", "Independent House", "Plot", "Commercial")
+FURNISHING = ("Unfurnished", "Semi-Furnished", "Fully-Furnished")
+CONDITIONS = ("Needs Renovation", "Average", "Good", "Excellent")
+VERIFICATION = ("unverified", "partially_verified", "verified", "synthetic")
+ROLES = ("user", "professional", "admin")
+LICENCE_STATUS = ("public_domain", "licensed", "permission_granted", "pending", "not_permitted", "internal")
+
+_price_type_check = "price_type IN ('" + "','".join(PRICE_TYPES) + "')"
+
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _pid() -> str:
+    return "PI-" + uuid.uuid4().hex[:10].upper()
+
+
+# ---- 1. users -----------------------------------------------------------------
+class User(Base):
+    __tablename__ = "users"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
+    password_hash: Mapped[str] = mapped_column(String(255))
+    full_name: Mapped[str] = mapped_column(String(120))
+    role: Mapped[str] = mapped_column(String(20), default="user")
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    is_demo: Mapped[bool] = mapped_column(Boolean, default=False)
+    # DPDP consent record: what the user agreed to and when
+    consent_version: Mapped[str | None] = mapped_column(String(20))
+    consent_given_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    marketing_opt_in: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    __table_args__ = (CheckConstraint("role IN ('user','professional','admin')", name="ck_user_role"),)
+
+    subscriptions: Mapped[list["Subscription"]] = relationship(back_populates="user", cascade="all, delete-orphan")
+
+
+# ---- 10. data_sources (defined early: everything references it) ---------------
+class DataSource(Base):
+    __tablename__ = "data_sources"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(200), unique=True)
+    source_type: Mapped[str] = mapped_column(String(50))   # government / licensed_provider / partner / user / synthetic
+    url: Mapped[str | None] = mapped_column(String(500))
+    collection_date: Mapped[date | None] = mapped_column(Date)
+    licence_status: Mapped[str] = mapped_column(String(30), default="pending")
+    verification_status: Mapped[str] = mapped_column(String(30), default="unverified")
+    freshness_days: Mapped[int | None] = mapped_column(Integer)      # how often it is refreshed
+    quality_score: Mapped[float | None] = mapped_column(Float)       # 0-100, internal assessment
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    notes: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+# ---- 5. developers --------------------------------------------------------------
+class Developer(Base):
+    __tablename__ = "developers"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(200), unique=True)
+    is_synthetic: Mapped[bool] = mapped_column(Boolean, default=False)
+    source_id: Mapped[int | None] = mapped_column(ForeignKey("data_sources.id"))
+
+
+# ---- 3. localities --------------------------------------------------------------
+class Locality(Base):
+    __tablename__ = "localities"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(120))
+    slug: Mapped[str] = mapped_column(String(120), unique=True)
+    city: Mapped[str] = mapped_column(String(80), index=True)
+    state: Mapped[str] = mapped_column(String(80), default="Gujarat")
+    latitude: Mapped[float | None] = mapped_column(Float)
+    longitude: Mapped[float | None] = mapped_column(Float)
+    description: Mapped[str | None] = mapped_column(Text)
+    profile: Mapped[dict | None] = mapped_column(JSON)   # synthetic indicator scores (connectivity, social infra…)
+    data_label: Mapped[str] = mapped_column(String(30), default="synthetic_demo")
+    source_id: Mapped[int | None] = mapped_column(ForeignKey("data_sources.id"))
+    __table_args__ = (UniqueConstraint("name", "city", name="uq_locality_city"),)
+
+
+# ---- 4. projects ----------------------------------------------------------------
+class Project(Base):
+    __tablename__ = "projects"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(200), index=True)
+    locality_id: Mapped[int] = mapped_column(ForeignKey("localities.id"), index=True)
+    developer_id: Mapped[int | None] = mapped_column(ForeignKey("developers.id"))
+    rera_id: Mapped[str | None] = mapped_column(String(80))
+    launch_year: Mapped[int | None] = mapped_column(Integer)
+    total_units: Mapped[int | None] = mapped_column(Integer)
+    amenities: Mapped[list | None] = mapped_column(JSON)
+    latitude: Mapped[float | None] = mapped_column(Float)
+    longitude: Mapped[float | None] = mapped_column(Float)
+    is_synthetic: Mapped[bool] = mapped_column(Boolean, default=False)
+    source_id: Mapped[int | None] = mapped_column(ForeignKey("data_sources.id"))
+
+    locality: Mapped[Locality] = relationship()
+    developer: Mapped[Developer | None] = relationship()
+
+
+# ---- 2. properties --------------------------------------------------------------
+class Property(Base):
+    __tablename__ = "properties"
+    id: Mapped[str] = mapped_column(String(20), primary_key=True, default=_pid)  # unique property ID
+    property_type: Mapped[str] = mapped_column(String(30), index=True)
+    city: Mapped[str] = mapped_column(String(80), default="Ahmedabad")
+    locality_id: Mapped[int] = mapped_column(ForeignKey("localities.id"), index=True)
+    project_id: Mapped[int | None] = mapped_column(ForeignKey("projects.id"))
+    address: Mapped[str | None] = mapped_column(String(300))
+    latitude: Mapped[float | None] = mapped_column(Float)
+    longitude: Mapped[float | None] = mapped_column(Float)
+    bhk: Mapped[int | None] = mapped_column(Integer)
+    carpet_area: Mapped[float] = mapped_column(Float)          # sq ft (RERA basis)
+    built_up_area: Mapped[float | None] = mapped_column(Float)
+    super_built_up_area: Mapped[float | None] = mapped_column(Float)
+    building_age: Mapped[int | None] = mapped_column(Integer)  # years
+    floor: Mapped[int | None] = mapped_column(Integer)
+    total_floors: Mapped[int | None] = mapped_column(Integer)
+    furnishing: Mapped[str | None] = mapped_column(String(30))
+    parking: Mapped[int | None] = mapped_column(Integer)       # number of covered spots
+    condition: Mapped[str | None] = mapped_column(String(30))
+    amenities: Mapped[list | None] = mapped_column(JSON)
+    source_id: Mapped[int | None] = mapped_column(ForeignKey("data_sources.id"))
+    collected_at: Mapped[date | None] = mapped_column(Date)
+    verification_status: Mapped[str] = mapped_column(String(30), default="unverified")
+    is_synthetic: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    __table_args__ = (
+        CheckConstraint("carpet_area > 0", name="ck_prop_area_pos"),
+        Index("ix_prop_loc_type_bhk", "locality_id", "property_type", "bhk"),
+    )
+
+    locality: Mapped[Locality] = relationship()
+    project: Mapped[Project | None] = relationship()
+
+
+# ---- 6. transactions (price history, append-only) -------------------------------
+class Transaction(Base):
+    __tablename__ = "transactions"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    property_id: Mapped[str] = mapped_column(ForeignKey("properties.id", ondelete="CASCADE"), index=True)
+    locality_id: Mapped[int] = mapped_column(ForeignKey("localities.id"))
+    price: Mapped[float] = mapped_column(Float)                # INR
+    price_per_sqft: Mapped[float] = mapped_column(Float)       # INR per carpet sq ft
+    price_type: Mapped[str] = mapped_column(String(30))
+    transaction_date: Mapped[date] = mapped_column(Date)
+    source_id: Mapped[int | None] = mapped_column(ForeignKey("data_sources.id"))
+    verification_status: Mapped[str] = mapped_column(String(30), default="unverified")
+    dedupe_hash: Mapped[str | None] = mapped_column(String(64), unique=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    __table_args__ = (
+        CheckConstraint(_price_type_check, name="ck_txn_price_type"),
+        CheckConstraint("price > 0", name="ck_txn_price_pos"),
+        Index("ix_txn_loc_date", "locality_id", "transaction_date"),
+    )
+    property: Mapped[Property] = relationship()
+
+
+# ---- 7. listings -----------------------------------------------------------------
+class Listing(Base):
+    __tablename__ = "listings"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    property_id: Mapped[str] = mapped_column(ForeignKey("properties.id", ondelete="CASCADE"), index=True)
+    locality_id: Mapped[int] = mapped_column(ForeignKey("localities.id"))
+    asking_price: Mapped[float] = mapped_column(Float)
+    price_per_sqft: Mapped[float] = mapped_column(Float)
+    price_type: Mapped[str] = mapped_column(String(30))
+    listed_date: Mapped[date] = mapped_column(Date)
+    status: Mapped[str] = mapped_column(String(20), default="active")
+    source_id: Mapped[int | None] = mapped_column(ForeignKey("data_sources.id"))
+    __table_args__ = (
+        CheckConstraint(_price_type_check, name="ck_lst_price_type"),
+        Index("ix_lst_loc_date", "locality_id", "listed_date"),
+    )
+
+
+# ---- 8. rental_records -------------------------------------------------------------
+class RentalRecord(Base):
+    __tablename__ = "rental_records"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    property_id: Mapped[str | None] = mapped_column(ForeignKey("properties.id", ondelete="SET NULL"))
+    locality_id: Mapped[int] = mapped_column(ForeignKey("localities.id"))
+    property_type: Mapped[str] = mapped_column(String(30), default="Apartment")
+    bhk: Mapped[int | None] = mapped_column(Integer)
+    carpet_area: Mapped[float] = mapped_column(Float)
+    furnishing: Mapped[str | None] = mapped_column(String(30))
+    monthly_rent: Mapped[float] = mapped_column(Float)
+    price_type: Mapped[str] = mapped_column(String(30))
+    observed_date: Mapped[date] = mapped_column(Date)
+    source_id: Mapped[int | None] = mapped_column(ForeignKey("data_sources.id"))
+    __table_args__ = (
+        CheckConstraint(_price_type_check, name="ck_rent_price_type"),
+        Index("ix_rent_loc_date", "locality_id", "observed_date"),
+    )
+
+
+# ---- 9. infrastructure ---------------------------------------------------------------
+class Infrastructure(Base):
+    __tablename__ = "infrastructure"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    locality_id: Mapped[int] = mapped_column(ForeignKey("localities.id"), index=True)
+    name: Mapped[str] = mapped_column(String(200))
+    category: Mapped[str] = mapped_column(String(40))    # metro / highway / school / hospital / employment / retail
+    status: Mapped[str] = mapped_column(String(30))      # operational / under_construction / proposed / placeholder
+    distance_km: Mapped[float | None] = mapped_column(Float)
+    latitude: Mapped[float | None] = mapped_column(Float)
+    longitude: Mapped[float | None] = mapped_column(Float)
+    data_label: Mapped[str] = mapped_column(String(30), default="synthetic_demo")
+    source_id: Mapped[int | None] = mapped_column(ForeignKey("data_sources.id"))
+
+
+# ---- 11. valuation_results ----------------------------------------------------------
+class ValuationResult(Base):
+    __tablename__ = "valuation_results"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    property_id: Mapped[str] = mapped_column(ForeignKey("properties.id", ondelete="CASCADE"))
+    model_version: Mapped[str] = mapped_column(String(40))
+    estimated_value: Mapped[float] = mapped_column(Float)
+    min_value: Mapped[float] = mapped_column(Float)
+    max_value: Mapped[float] = mapped_column(Float)
+    price_per_sqft: Mapped[float] = mapped_column(Float)
+    asking_price: Mapped[float | None] = mapped_column(Float)
+    asking_gap_pct: Mapped[float | None] = mapped_column(Float)   # + = asking above estimate
+    confidence_level: Mapped[str] = mapped_column(String(20))
+    confidence_score: Mapped[float] = mapped_column(Float)
+    result: Mapped[dict] = mapped_column(JSON)                    # full engine output (comps, factors, rent, score)
+    data_label: Mapped[str] = mapped_column(String(30), default="synthetic_demo")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
+    property: Mapped[Property] = relationship()
+
+
+# ---- 12. forecast_results -------------------------------------------------------------
+class ForecastResult(Base):
+    __tablename__ = "forecast_results"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    locality_id: Mapped[int] = mapped_column(ForeignKey("localities.id"))
+    valuation_id: Mapped[int | None] = mapped_column(ForeignKey("valuation_results.id", ondelete="CASCADE"))
+    model_version: Mapped[str] = mapped_column(String(40))
+    base_value: Mapped[float | None] = mapped_column(Float)
+    scenarios: Mapped[dict] = mapped_column(JSON)       # {conservative:{1:..,3:..,5:..}, base:..., optimistic:...}
+    assumptions: Mapped[dict] = mapped_column(JSON)
+    confidence_level: Mapped[str] = mapped_column(String(20))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+# ---- 13. property_comparisons -----------------------------------------------------------
+class PropertyComparison(Base):
+    __tablename__ = "property_comparisons"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    valuation_ids: Mapped[list] = mapped_column(JSON)
+    result: Mapped[dict] = mapped_column(JSON)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+# ---- 14. saved_properties -----------------------------------------------------------------
+class SavedProperty(Base):
+    __tablename__ = "saved_properties"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    valuation_id: Mapped[int] = mapped_column(ForeignKey("valuation_results.id", ondelete="CASCADE"))
+    nickname: Mapped[str | None] = mapped_column(String(120))
+    notes: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    __table_args__ = (UniqueConstraint("user_id", "valuation_id", name="uq_saved"),)
+    valuation: Mapped[ValuationResult] = relationship()
+
+
+# ---- 15. reports ---------------------------------------------------------------------------
+class Report(Base):
+    __tablename__ = "reports"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    valuation_id: Mapped[int] = mapped_column(ForeignKey("valuation_results.id", ondelete="CASCADE"))
+    title: Mapped[str] = mapped_column(String(200))
+    file_path: Mapped[str] = mapped_column(String(500))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+# ---- 16. subscriptions + plans ----------------------------------------------------------------
+class Plan(Base):
+    """Configurable plan catalogue. Edit prices here (or in the admin panel), not in code."""
+    __tablename__ = "plans"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    code: Mapped[str] = mapped_column(String(30), unique=True)   # free / report / premium / professional / enterprise
+    name: Mapped[str] = mapped_column(String(60))
+    audience: Mapped[str] = mapped_column(String(10))            # B2C / B2B
+    price_inr: Mapped[int | None] = mapped_column(Integer)       # None = custom pricing
+    billing_period: Mapped[str] = mapped_column(String(20))      # month / one_time / custom
+    features: Mapped[list] = mapped_column(JSON)
+    limits: Mapped[dict] = mapped_column(JSON)                   # e.g. {"valuations_per_month": 3, "forecast": false}
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class Subscription(Base):
+    __tablename__ = "subscriptions"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    plan_code: Mapped[str] = mapped_column(String(30))
+    status: Mapped[str] = mapped_column(String(20), default="active")   # active / cancelled / expired
+    price_inr: Mapped[int | None] = mapped_column(Integer)
+    payment_ref: Mapped[str | None] = mapped_column(String(100))         # "DEMO-NO-PAYMENT" in prototype
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    user: Mapped[User] = relationship(back_populates="subscriptions")
+
+
+# ---- Operational tables (admin, ML ops, compliance) ----------------------------------------------
+class ModelVersion(Base):
+    __tablename__ = "model_versions"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    version: Mapped[str] = mapped_column(String(40), unique=True)
+    engine: Mapped[str] = mapped_column(String(30))       # valuation / forecast
+    algorithm: Mapped[str] = mapped_column(String(80))
+    metrics: Mapped[dict] = mapped_column(JSON)
+    training_rows: Mapped[int] = mapped_column(Integer, default=0)
+    data_label: Mapped[str] = mapped_column(String(30), default="synthetic_demo")
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    trained_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class ImportJob(Base):
+    __tablename__ = "import_jobs"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    filename: Mapped[str] = mapped_column(String(255))
+    source_id: Mapped[int | None] = mapped_column(ForeignKey("data_sources.id"))
+    status: Mapped[str] = mapped_column(String(20))       # completed / partial / failed
+    rows_total: Mapped[int] = mapped_column(Integer, default=0)
+    rows_imported: Mapped[int] = mapped_column(Integer, default=0)
+    rows_duplicate: Mapped[int] = mapped_column(Integer, default=0)
+    rows_invalid: Mapped[int] = mapped_column(Integer, default=0)
+    errors: Mapped[list | None] = mapped_column(JSON)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class AuditLog(Base):
+    __tablename__ = "audit_logs"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int | None] = mapped_column(Integer, index=True)   # kept even if user deleted (no FK)
+    action: Mapped[str] = mapped_column(String(60), index=True)
+    detail: Mapped[dict | None] = mapped_column(JSON)
+    ip: Mapped[str | None] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
+
+
+class ApiUsage(Base):
+    __tablename__ = "api_usage"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int | None] = mapped_column(Integer, index=True)
+    method: Mapped[str] = mapped_column(String(10))
+    path: Mapped[str] = mapped_column(String(200), index=True)
+    status_code: Mapped[int] = mapped_column(Integer)
+    duration_ms: Mapped[float] = mapped_column(Float)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
