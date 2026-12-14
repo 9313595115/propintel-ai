@@ -18,8 +18,8 @@ Updated: 14 Dec 2026
 - [x] 1d Dashboard redesign: map of your properties, property cards, "Needs a second look" list built from each valuation's own risk checks, price moves per locality (last quarter and last year, labelled synthetic). Removed the "Value analysed" total. Note: on phones the map can catch a one-finger scroll; revisit in 1h.
 - [x] 1e Valuation form: click-to-pin map (auto-picks the nearest locality, warns if the pin and locality disagree or the pin is outside the pilot area), asking price in rupees / lakh / crore with live "₹95 lakh" wording, progress panel, field-level error messages (also for server errors) with jump-to-field. Note: progress panel is desktop-only; phone version in 1h.
 - [x] 1f Valuation result: sticky bar (section tabs that follow your scroll, Save and PDF always reachable, key figure once you scroll past it), six sections, map moved next to the comparable sales with a legend, factor labels never cut off, phone cards for comparables, villa/house shows "2 floors" not "floor 0 of 2", readable sale dates.
-- [ ] 1g Charts: hover tooltips everywhere, table view toggle, consistent axes
-- [ ] 1h Phone layouts for every page
+- [x] 1g Charts: tap/hover details on every chart (scenario tooltip also shows the 80% range), Chart / Table switch on every chart, shared axis formats (₹ L/Cr, ₹k per sq ft, "Q1 2024"), cash-flow legend, real minus signs for negative percentages.
+- [x] 1h Phone layouts: 20 pages checked at phone width, none scrolls sideways. Maps let one finger scroll the page on phones; phone progress strip on the valuation form; privacy page tab title fixed. Not checked on a phone: the admin console (needs the admin login).
 - [ ] 1i Full re-test (buttons, forms, APIs, maths) + new automated UI tests
 
 ## 🔜 Later stages

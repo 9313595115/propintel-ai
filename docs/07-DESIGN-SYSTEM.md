@@ -48,3 +48,15 @@ A short rulebook so every new page looks and behaves like the rest. Code lives i
 - Keyboard: every control is reachable with Tab and shows a teal focus ring; Ctrl+K opens search; Esc closes dialogs.
 - Motion: loading pulses are switched off for people who ask their device to reduce motion.
 - App icon: `src/app/icon.svg` (browser tab), `apple-icon.tsx` (phone home screen), `manifest.ts` (install name and colours).
+
+## Charts
+All charts live in `src/components/charts.tsx` and follow the same rules:
+- **Hover or tap shows exact values.** The scenario chart's tooltip also shows the base-case 80% range.
+- **Every chart has a Chart / Table switch** (top right). The table holds the same numbers, for screen readers, colour-blind readers and anyone who wants exact figures.
+- **Shared axis formats:** money in ₹ L / Cr (64 px axis), prices as ₹6.2k per sq ft (52 px axis), quarters as "Q1 2024", years as "Today / Year 1…".
+- **One y-axis per chart.** Bar charts always include zero, so bar lengths are honest.
+- **A legend whenever there are 2 or more series.** Colours come from `chartColors.ts` in fixed order.
+- **Negative numbers use a real minus sign** (−₹37,236, −0.3%).
+
+## Maps on phones
+On touch devices, one finger scrolls the page and two fingers move or zoom the map, and a small hint on the map says so. This stops people getting stuck inside a map while scrolling.

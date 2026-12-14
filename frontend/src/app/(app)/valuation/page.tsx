@@ -143,6 +143,30 @@ function StepList({ steps }: { steps: { id: string; label: string; state: StepSt
   );
 }
 
+/** Phones: a compact strip that stays under the top bar, one chip per step. */
+function MobileSteps({ steps }: { steps: { id: string; label: string; state: StepState; note: string }[] }) {
+  const required = steps.filter((s) => s.state !== "optional");
+  const done = required.filter((s) => s.state === "done").length;
+  return (
+    <div className="sticky top-14 z-10 -mx-4 mb-4 border-b border-line bg-paper/95 px-4 py-2 backdrop-blur sm:-mx-8 sm:px-8 lg:hidden">
+      <div className="flex items-center gap-2">
+        <ol className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto [scrollbar-width:none]" aria-label="Form steps">
+          {steps.map((s, i) => (
+            <li key={s.id}>
+              <a href={`#step-${s.id}`} className={clsx("flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2 py-1 text-xs font-medium",
+                s.state === "done" ? "border-brand-600/30 bg-brand-50 text-brand-700" : s.state === "error" ? "border-bad-600/30 bg-bad-50 text-bad-600" : "border-line bg-white text-ink-700")}>
+                {s.state === "done" ? <Check className="h-3 w-3" /> : s.state === "error" ? <AlertCircle className="h-3 w-3" /> : <span className="num">{i + 1}</span>}
+                {s.label}
+              </a>
+            </li>
+          ))}
+        </ol>
+        <span className="num shrink-0 text-[11px] text-ink-500">{done}/{required.length} required</span>
+      </div>
+    </div>
+  );
+}
+
 export default function NewValuation() {
   const router = useRouter();
   const { data: meta, loading } = useFetch<any>("/api/meta");
@@ -248,6 +272,7 @@ export default function NewValuation() {
         subtitle="Enter what you know. More detail gives a tighter range. Fields marked * are required."
         actions={<Button variant="secondary" onClick={fillSample} type="button"><Wand2 className="h-4 w-4" /> Fill sample property</Button>} />
       {gate && <div className="mb-6"><UpgradeGate message={gate} /></div>}
+      <MobileSteps steps={steps} />
       <form onSubmit={submit} noValidate className="grid gap-6 lg:grid-cols-[1fr_320px]">
         <div className="min-w-0 space-y-6">
           <div id="step-location" className="scroll-mt-24"><Card title="1. Location">

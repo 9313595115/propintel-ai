@@ -104,10 +104,10 @@ function CompareInner() {
           </div>
           <div className="grid gap-6 lg:grid-cols-2">
             <Card title="Investment score" subtitle="0–100, transparent weighted checklist">
-              <MetricBars rows={res.rows.map((r: any) => ({ name: r.title, value: r.investment_score }))} fmt={(v) => `${v}/100`} />
+              <MetricBars rows={res.rows.map((r: any) => ({ name: r.title, value: r.investment_score }))} fmt={(v) => `${v}/100`} label="Investment score by property" />
             </Card>
             <Card title="Gross rental yield">
-              <MetricBars rows={res.rows.map((r: any) => ({ name: r.title, value: r.gross_yield_pct || 0 }))} fmt={(v) => `${v}%`} />
+              <MetricBars rows={res.rows.map((r: any) => ({ name: r.title, value: r.gross_yield_pct || 0 }))} fmt={(v) => `${v}%`} label="Gross rental yield by property" />
             </Card>
           </div>
           <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">

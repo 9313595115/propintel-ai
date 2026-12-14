@@ -1,6 +1,6 @@
 import { PublicShell } from "@/components/Marketing";
 
-export const metadata = { title: "Privacy & terms · PropIntel AI" };
+export const metadata = { title: "Privacy & terms" };
 
 const S = ({ id, title, children }: { id?: string; title: string; children: React.ReactNode }) => (
   <section id={id} className="scroll-mt-24 border-t border-line py-8">

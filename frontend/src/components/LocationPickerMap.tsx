@@ -8,6 +8,9 @@ import L from "leaflet";
 import { useEffect } from "react";
 import { CircleMarker, MapContainer, Marker, TileLayer, Tooltip, useMap, useMapEvents } from "react-leaflet";
 
+/** On phones a one-finger swipe should scroll the page; tapping still drops the pin. */
+const TOUCH = L.Browser.mobile;
+
 export type Centre = { id: number; name: string; lat: number; lon: number };
 
 // A CSS pin (Leaflet's default image icons break in bundlers, so we draw our own).
@@ -37,8 +40,8 @@ export default function LocationPickerMap({ pin, centres, focus, onPick, height 
   onPick: (lat: number, lon: number) => void; height?: number;
 }) {
   return (
-    <div style={{ height }} className="overflow-hidden rounded-xl border border-line">
-      <MapContainer center={focus ?? [23.03, 72.52]} zoom={focus ? 14 : 12} scrollWheelZoom={false}
+    <div style={{ height }} className="relative overflow-hidden rounded-xl border border-line">
+      <MapContainer center={focus ?? [23.03, 72.52]} zoom={focus ? 14 : 12} scrollWheelZoom={false} dragging={!TOUCH}
         style={{ height: "100%", width: "100%", cursor: "crosshair" }}>
         <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
@@ -57,6 +60,7 @@ export default function LocationPickerMap({ pin, centres, focus, onPick, height 
           </Marker>
         )}
       </MapContainer>
+      {TOUCH && <div className="pointer-events-none absolute bottom-1.5 left-1.5 z-[400] rounded bg-white/90 px-1.5 py-0.5 text-[10px] text-ink-700 shadow-card">Tap to place the pin · pinch to move or zoom</div>}
     </div>
   );
 }

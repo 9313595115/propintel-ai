@@ -12,7 +12,7 @@ export const inrFull = (v?: number | null) =>
 export const num = (v?: number | null, d = 0) =>
   v === null || v === undefined ? "–" : v.toLocaleString("en-IN", { maximumFractionDigits: d, minimumFractionDigits: d });
 export const pct = (v?: number | null, d = 1, sign = false) =>
-  v === null || v === undefined ? "–" : `${sign && v > 0 ? "+" : ""}${v.toFixed(d)}%`;
+  v === null || v === undefined ? "–" : `${v < 0 && Number(v.toFixed(d)) !== 0 ? "−" : sign && v > 0 ? "+" : ""}${Math.abs(v).toFixed(d)}%`;
 export const dateFmt = (s: string) =>
   new Date(s).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 /** Rupees in words-style units for people typing prices: ₹95 lakh, ₹1.25 crore, ₹85,000. */
