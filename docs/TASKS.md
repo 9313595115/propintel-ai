@@ -1,0 +1,26 @@
+# PropIntel AI · task list
+
+Updated: 14 Dec 2026
+
+## ✅ Completed
+- Prototype: all modules, 21 pages, 17 tests (see docs/04-MILESTONES.md)
+- Project moved to Desktop folder; app running locally at http://localhost:3000
+- Git repository created; checkpoint `61f0140` (before Stage 1)
+- Stage 1 audit (docs/06-STAGE1-AUDIT.md)
+
+## ⏳ Stage 1: product quality (awaiting approval)
+- [ ] 1a Fix bugs A1–A12 from the audit
+- [ ] 1b Navigation: one consistent app shell, breadcrumbs, quick property switcher
+- [ ] 1c Design system pass: spacing, typography, page titles, favicon, skeleton loading, empty states
+- [ ] 1d Dashboard redesign: portfolio map, property cards, alerts / "what changed"
+- [ ] 1e Valuation form: map pin picker, lakh/crore display, step progress, styled validation
+- [ ] 1f Valuation result: sticky summary + action bar, section tabs, better map, phone tables
+- [ ] 1g Charts: hover tooltips everywhere, table view toggle, consistent axes
+- [ ] 1h Phone layouts for every page
+- [ ] 1i Full re-test (buttons, forms, APIs, maths) + new automated UI tests
+
+## 🔜 Later stages
+- Stage 2: real data sources research and acquisition plan; import improvements
+- Stage 3: valuation methodology review, real accuracy evaluation
+- Stage 4: forecasting, rental and investment intelligence; assistant tools
+- Stage 5: investor readiness, walkthrough, honest documentation
