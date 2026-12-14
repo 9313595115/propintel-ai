@@ -52,3 +52,10 @@ def test_property_validation_rejects_bad_input():
         PropertyIn(locality_id=1, property_type="Villa", bhk=3, carpet_area=2000, amenities=["Helipad"])
     plot = PropertyIn(locality_id=1, property_type="Plot", carpet_area=2000, floor=3, total_floors=5)
     assert plot.floor is None and plot.bhk is None
+
+
+def test_irr_matches_hand_calculation():
+    # Pay ₹100 today, get ₹110 in a year: 10% a year (returned as a fraction, 0.10).
+    assert investment._irr([-100, 110]) == pytest.approx(0.10, abs=1e-4)
+    # Pay ₹100, get ₹0 then ₹121: also 10% a year.
+    assert investment._irr([-100, 0, 121]) == pytest.approx(0.10, abs=1e-4)

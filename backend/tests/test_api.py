@@ -1,4 +1,6 @@
 """End-to-end API tests: the main user journey, plan gating, admin RBAC, imports, DPDP rights."""
+import pytest
+
 
 SAMPLE = {"locality_id": 1, "property_type": "Apartment", "bhk": 3, "carpet_area": 1100, "building_age": 5,
           "floor": 6, "total_floors": 12, "furnishing": "Semi-Furnished", "parking": 1, "condition": "Good",
@@ -192,3 +194,29 @@ def test_dashboard_flags_attention_and_maps_properties(client, investor):
     assert d["counts"]["needs_attention"] >= 1
     # Market moves list the user's localities first, and stay labelled as demo data.
     assert d["market_snapshot"][0]["yours"] is True and d["data_label"] == "synthetic_demo"
+
+
+def test_valuation_numbers_add_up(client, investor):
+    """Every figure on the result page must be consistent with the others (re-checked by hand formulas)."""
+    v = client.post("/api/valuations", json=SAMPLE, headers=investor).json()
+    est, area = v["estimated_value"], SAMPLE["carpet_area"]
+    assert v["min_value"] < est < v["max_value"]
+    assert v["price_per_sqft"] * area == pytest.approx(est, rel=0.01)
+    assert v["asking_gap_pct"] == pytest.approx((SAMPLE["asking_price"] / est - 1) * 100, abs=0.15)
+    # Scenarios compound the yearly growth rate from today's estimate.
+    for name, s in v["forecast"]["scenarios"].items():
+        for yrs in ("1", "3", "5"):
+            assert s["values"][yrs] == pytest.approx(est * (1 + s["cagr_pct"] / 100) ** int(yrs), rel=0.01), (name, yrs)
+    sc = v["forecast"]["scenarios"]
+    assert sc["conservative"]["values"]["5"] < sc["base"]["values"]["5"] < sc["optimistic"]["values"]["5"]
+    # Negotiation anchors come from the estimate and are in a sensible order.
+    n = v["negotiation"]
+    assert n["opening_offer"] < n["target_price"] <= n["walk_away_above"]
+    # Gross yield = a year's rent ÷ value.
+    if v["rental"]["available"]:
+        r = v["rental"]
+        assert r["annual_rent"] == pytest.approx(r["monthly_rent"] * 12, rel=0.01)
+        assert r["gross_yield_pct"] == pytest.approx(r["annual_rent"] / est * 100, abs=0.06)
+    # The investment score is the sum of its parts.
+    s = v["investment_score"]
+    assert s["score"] == pytest.approx(sum(b["points"] for b in s["breakdown"]), abs=1)

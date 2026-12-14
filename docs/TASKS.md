@@ -20,7 +20,13 @@ Updated: 14 Dec 2026
 - [x] 1f Valuation result: sticky bar (section tabs that follow your scroll, Save and PDF always reachable, key figure once you scroll past it), six sections, map moved next to the comparable sales with a legend, factor labels never cut off, phone cards for comparables, villa/house shows "2 floors" not "floor 0 of 2", readable sale dates.
 - [x] 1g Charts: tap/hover details on every chart (scenario tooltip also shows the 80% range), Chart / Table switch on every chart, shared axis formats (₹ L/Cr, ₹k per sq ft, "Q1 2024"), cash-flow legend, real minus signs for negative percentages.
 - [x] 1h Phone layouts: 20 pages checked at phone width, none scrolls sideways. Maps let one finger scroll the page on phones; phone progress strip on the valuation form; privacy page tab title fixed. Not checked on a phone: the admin console (needs the admin login).
-- [ ] 1i Full re-test (buttons, forms, APIs, maths) + new automated UI tests
+- [x] 1i Full re-test: 26 backend tests (added hand-checked maths: IRR, and "the numbers on a valuation add up") + 38 new automatic browser tests with Playwright (free, uses the Edge already on Windows): every page, broken links, sign-in, the full valuation journey, dashboard, result page, every chart's table view, search, plans and permissions, admin console (all 9 tabs), and phone layouts including admin. All pass. Guide: docs/08-TESTING.md
+
+## ⚠️ Known issues to fix before going public
+- Security advisory in a tool bundled inside Next.js 15 (PostCSS; 1 high, 1 moderate per npm audit). It only processes our own style files while building, so local risk is low. The fix is an upgrade to Next.js 16, a major change that needs approval and its own testing.
+- Node.js 22 LTS should be installed properly (it currently runs from a temporary folder).
+- Listings imports don't yet detect duplicates across different files.
+- Search box: pressing Enter in the first moment after opening, before results load, does nothing.
 
 ## 🔜 Later stages
 - Stage 2: real data sources research and acquisition plan; import improvements
