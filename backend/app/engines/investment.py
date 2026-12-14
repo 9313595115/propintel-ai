@@ -11,10 +11,11 @@ Gujarat Revenue Department before relying on them.
 """
 from __future__ import annotations
 
-from pydantic import BaseModel, Field
+from pydantic import ConfigDict, BaseModel, Field
 
 
 class InvestmentInputs(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     property_price: float = Field(gt=0, le=5e9)
     carpet_area: float = Field(default=1000, gt=0)
     down_payment_pct: float = Field(default=20, ge=0, le=100)

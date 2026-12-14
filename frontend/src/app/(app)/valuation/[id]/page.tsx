@@ -80,6 +80,9 @@ export default function ValuationResult() {
         </>} />
       <ErrorBox error={msg} />
       <Notice className="mb-6">{v.disclaimer}</Notice>
+      {v.unusual_features?.length > 0 && (
+        <Notice className="-mt-3 mb-6"><b>Less reliable estimate.</b> This property is unlike most of the data we have: {v.unusual_features.join("; ")}. The range has been widened and confidence lowered.</Notice>
+      )}
 
       {/* Headline */}
       <div className="card grid gap-8 p-6 lg:grid-cols-[1.2fr_1fr]">

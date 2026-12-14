@@ -24,7 +24,7 @@ The gaps are mostly **polish, consistency and trust**, plus a few real bugs list
 | A5 | Investment calculator | The cash-flow chart's axis does not start at zero, so bar heights are misleading. | Medium |
 | A6 | Investment calculator | The blank calculator starts with rent = ₹0, so first results look like a loss. It should prefill a rent estimate. | Medium |
 | A7 | Maps (phone) | When scrolling, the map draws over the sticky top bar. | Medium |
-| A8 | Landing page (phone) | The "Open dashboard" button in the top bar is grey-on-grey (unreadable), and the menu links vanish with no menu button. | High (first impression) |
+| A8 | Landing page (phone) | The menu links vanish with no menu button. (The grey "Open dashboard" button seen during the audit was a test artefact: the hidden test browser froze its colour animation. It displays correctly.) | High (first impression) |
 | A9 | Localities map | The map isn't zoomed to fit the 5 localities; South Bopal sits half off-screen. | Low |
 | A10 | Pricing page | Professional/Enterprise list features that don't exist yet (broker dashboard, branded reports, API, bulk valuation). "Contact sales" links to the demo page. | High (honesty) |
 | A11 | All pages | Every browser tab has the same title, so it's hard to tell tabs apart or bookmark. | Low |
@@ -52,3 +52,23 @@ The gaps are mostly **polish, consistency and trust**, plus a few real bugs list
 - The model, comparables and confidence rules were tuned on synthetic data only (Stage 3).
 - Rent defaults, Gujarat stamp duty (4.9%) and registration (1%) need confirming against official sources before launch (Stage 2).
 - The frontend runs from a portable Node 22 in a temporary folder; install Node 22 LTS permanently.
+
+## Step 1 results: bug fixes (branch `stage1/bug-fixes`)
+| # | Fix | Verified by |
+|---|---|---|
+| A1 | New typicality check (size, age, BHK, floor, local sample size). Each unusual feature widens the range ×1.3 and costs 15 confidence points; 1 reason caps confidence at Medium, 2+ forces Low. Comparables below 35% similarity no longer count. A "Less reliable estimate" banner and risk flag explain why. | Automated test + browser |
+| A2 | Asking price must be ₹1 lakh to ₹500 Cr; asks more than +150% / −60% from the estimate are flagged "Check the asking price" and excluded from the investment score. | Automated test |
+| A3 | Comparison text now says "3 BHK Apartment". | Automated test + live API |
+| A4 | Negative money shows as −₹37,236. | Browser |
+| A5 | Cash-flow chart axis always includes zero. | Browser |
+| A6 | Blank calculator prefills rent for buy-vs-rent (illustrative, editable). | Automated test |
+| A7 | Maps contained in their own layer; no longer cover headers or menus. | Browser (phone) |
+| A8 | Phone menu button added to the public site header. | Browser (phone) |
+| A9 | Maps zoom to fit all their points. | Browser |
+| A10 | Unbuilt plan features marked "Planned"; Enterprise button reads "Not yet available" instead of a fake "Contact sales". | Browser |
+| A11 | Every page has its own browser-tab title. | Browser |
+| A12 | API rejects unknown fields with a clear error. | Automated test |
+
+Side effect (expected): demo villa #8 is now **Low** confidence (₹2.29 Cr, was ₹2.36 Cr High),
+because the synthetic data has only 22 villa sales in South Bopal and no close comparables.
+Tests: 22 passed (17 existing + 5 new). Production build: passes.

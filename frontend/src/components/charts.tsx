@@ -121,10 +121,12 @@ export function CashFlowChart({ yearly, height = 220 }: { yearly: any[]; height?
       <BarChart data={yearly} margin={{ top: 10, right: 16, left: 4, bottom: 0 }} barCategoryGap="30%">
         <CartesianGrid stroke={GRID} vertical={false} />
         <XAxis dataKey="year" {...axisProps} tickFormatter={(y) => `Yr ${y}`} />
-        <YAxis {...axisProps} width={70} tickFormatter={(v) => inr(v, 1)} />
+        {/* Always include zero so bar lengths are honest (no truncated axis). */}
+        <YAxis {...axisProps} width={70} tickFormatter={(v) => inr(v, 1)}
+          domain={[(min: number) => Math.min(0, min), (max: number) => Math.max(0, max)]} />
         <ReferenceLine y={0} stroke={AXIS} />
         <Tooltip content={<Tip fmt={(v: number) => inr(v)} labelFmt={(y: number) => `Year ${y}`} />} cursor={{ fill: "#F1EFE9" }} />
-        <Bar dataKey="net_cash_flow" name="Net cash flow (rent − EMI − costs)" radius={[4, 4, 0, 0]} isAnimationActive={false}>
+        <Bar dataKey="net_cash_flow" name="Net cash flow (rent − EMI − costs)" isAnimationActive={false}>
           {yearly.map((y, i) => <Cell key={i} fill={y.net_cash_flow >= 0 ? SERIES[2] : SERIES[1]} />)}
         </Bar>
       </BarChart>

@@ -7,9 +7,10 @@ Updated: 14 Dec 2026
 - Project moved to Desktop folder; app running locally at http://localhost:3000
 - Git repository created; checkpoint `61f0140` (before Stage 1)
 - Stage 1 audit (docs/06-STAGE1-AUDIT.md)
+- Stage 1 step 1: bugs A1–A12 fixed (branch `stage1/bug-fixes`)
 
-## ⏳ Stage 1: product quality (awaiting approval)
-- [ ] 1a Fix bugs A1–A12 from the audit
+## ⏳ Stage 1: product quality
+- [x] 1a Fix bugs A1–A12 from the audit
 - [ ] 1b Navigation: one consistent app shell, breadcrumbs, quick property switcher
 - [ ] 1c Design system pass: spacing, typography, page titles, favicon, skeleton loading, empty states
 - [ ] 1d Dashboard redesign: portfolio map, property cards, alerts / "what changed"

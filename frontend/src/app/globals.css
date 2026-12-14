@@ -21,4 +21,5 @@ body { font-feature-settings: "ss01", "cv11"; -webkit-font-smoothing: antialiase
   .prose-chat ul { @apply mb-2 list-disc pl-5; }
   .prose-chat strong { @apply font-semibold text-ink-900; }
 }
-.leaflet-container { font-family: inherit; border-radius: 12px; }
+/* Keep Leaflet's internal z-indexes (400–1000) inside the map so maps never cover headers or menus. */
+.leaflet-container { font-family: inherit; border-radius: 12px; isolation: isolate; z-index: 0; }

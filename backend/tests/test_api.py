@@ -117,3 +117,55 @@ def test_public_methodology_reports_synthetic_metrics(client):
     m = client.get("/api/methodology").json()
     assert m["model"]["metrics"]["note"].startswith("Measured on SYNTHETIC")
     assert len(m["forecast_backtests"]) >= 1
+
+
+# ---- Stage 1 bug-fix regression tests ---------------------------------------------------------
+def _locality_id(client, name="Gota"):
+    return next(l["id"] for l in client.get("/api/meta").json()["localities"] if l["name"] == name)
+
+
+def _value(client, headers, **kw):
+    body = dict(city="Ahmedabad", locality_id=_locality_id(client), property_type="Apartment", bhk=2, carpet_area=750,
+                building_age=5, floor=3, total_floors=10, furnishing="Unfurnished", parking=1, condition="Good", amenities=[])
+    body.update(kw)
+    return client.post("/api/valuations", json=body, headers=headers)
+
+
+def test_unusual_property_is_never_high_confidence(client, investor):
+    """A1: properties unlike the training data get wider ranges, lower confidence and a warning."""
+    normal = _value(client, investor).json()
+    old = _value(client, investor, building_age=80).json()
+    huge = _value(client, investor, carpet_area=20000, bhk=6).json()
+    assert normal["unusual_features"] == []
+    assert old["confidence_level"] != "High" and old["unusual_features"]
+    assert huge["confidence_level"] == "Low" and len(huge["unusual_features"]) >= 2
+    width = lambda v: (v["max_value"] - v["min_value"]) / v["estimated_value"]
+    assert width(huge) > width(normal) * 1.5
+    assert huge["risks"][0]["title"] == "Unusual property for our data"
+
+
+def test_asking_price_sanity(client, investor):
+    """A2: absurd asking prices are rejected or flagged, and don't inflate the investment score."""
+    assert _value(client, investor, asking_price=1).status_code == 422
+    v = _value(client, investor, asking_price=200_000).json()   # ₹2 lakh for a ~₹50 lakh flat: likely a typo
+    assert v["pricing_verdict"].startswith("Check the asking price")
+    assert any(r["title"] == "Asking price looks unrealistic" for r in v["risks"])
+
+
+def test_unknown_fields_are_rejected(client, investor):
+    """A12: a misspelt field must produce an error, not silently use a default."""
+    r = client.post("/api/forecasts", json={"locality_id": 1, "infrastructure_pp": 2}, headers=investor)
+    assert r.status_code == 422
+
+
+def test_compare_text_says_bhk(client, investor):
+    """A3: comparison explanation names the configuration correctly."""
+    a, b = _value(client, investor).json()["id"], _value(client, investor, bhk=3, carpet_area=1000).json()["id"]
+    text = client.post("/api/compare", json={"valuation_ids": [a, b]}, headers=investor).json()["explanation"]
+    assert "2 BHK Apartment" in text and "3 BHK Apartment" in text
+
+
+def test_blank_calculator_defaults_include_rent(client, investor):
+    """A6: the blank calculator should not start with zero rent for buy-vs-rent."""
+    d = client.get("/api/investment/defaults", headers=investor).json()
+    assert d["monthly_rent"] > 0 and d["rent_if_not_buying"] > 0

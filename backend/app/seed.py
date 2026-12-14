@@ -52,11 +52,11 @@ PLANS = [
                    "Compare up to 4 properties"],
          limits={"valuations_per_month": None, "forecast": True, "investment": True, "compare": True, "reports": True}),
     dict(code="professional", name="Professional", audience="B2B", price_inr=2999, billing_period="month", sort_order=4,
-         features=["Everything in Premium", "Broker dashboard", "Client-ready branded reports", "Multiple valuations"],
+         features=["Everything in Premium", "Multiple valuations", "Broker dashboard (planned)", "Client-ready branded reports (planned)"],
          limits={"valuations_per_month": None, "forecast": True, "investment": True, "compare": True, "reports": True,
                  "client_reports": True}),
     dict(code="enterprise", name="Enterprise", audience="B2B", price_inr=None, billing_period="custom", sort_order=5,
-         features=["Bulk valuation", "API access", "Portfolio intelligence", "Custom analytics", "Data import"],
+         features=["Data import with source tracking", "Bulk valuation (planned)", "API access (planned)", "Portfolio intelligence (planned)", "Custom analytics (planned)"],
          limits={"valuations_per_month": None, "forecast": True, "investment": True, "compare": True, "reports": True,
                  "client_reports": True, "api_access": True, "bulk": True}),
 ]

@@ -130,7 +130,9 @@ def make_forecast(body: ForecastIn, user: User = Depends(get_current_user), db: 
 def investment_defaults(valuation_id: int | None = None, user: User = Depends(get_current_user),
                         db: Session = Depends(get_db)):
     if not valuation_id:
-        return investment.InvestmentInputs(property_price=7_500_000, carpet_area=1000, monthly_rent=20000).model_dump()
+        # Blank calculator: an illustrative example the user is expected to edit (not market data).
+        return investment.InvestmentInputs(property_price=7_500_000, carpet_area=1000, monthly_rent=20000,
+                                           rent_if_not_buying=20000).model_dump()
     v = get_owned(db, user, valuation_id)
     r = v.result
     return investment.InvestmentInputs(

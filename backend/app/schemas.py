@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 
 from .synthetic import AMENITIES
 
@@ -16,7 +16,12 @@ Furnishing = Literal["Unfurnished", "Semi-Furnished", "Fully-Furnished"]
 Condition = Literal["Needs Renovation", "Average", "Good", "Excellent"]
 
 
-class RegisterIn(BaseModel):
+class StrictIn(BaseModel):
+    """Base for request bodies: unknown fields are rejected (a typo becomes a clear error, not a silent default)."""
+    model_config = ConfigDict(extra="forbid")
+
+
+class RegisterIn(StrictIn):
     email: EmailStr
     password: str = Field(min_length=8, max_length=128)
     full_name: str = Field(min_length=2, max_length=120)
@@ -38,12 +43,12 @@ class RegisterIn(BaseModel):
         return v
 
 
-class LoginIn(BaseModel):
+class LoginIn(StrictIn):
     email: EmailStr
     password: str = Field(max_length=128)
 
 
-class PropertyIn(BaseModel):
+class PropertyIn(StrictIn):
     city: str = Field(default="Ahmedabad", max_length=80)
     locality_id: int = Field(gt=0)
     address: str | None = Field(default=None, max_length=300)
@@ -62,7 +67,8 @@ class PropertyIn(BaseModel):
     condition: Condition = "Good"
     amenities: list[str] = Field(default_factory=list, max_length=20)
     project_name: str | None = Field(default=None, max_length=200)
-    asking_price: float | None = Field(default=None, gt=0, le=5e9)
+    asking_price: float | None = Field(default=None, ge=100_000, le=5e9,
+                                       description="Seller asking price in rupees (₹1 lakh to ₹500 crore)")
 
     @field_validator("amenities")
     @classmethod
@@ -89,7 +95,7 @@ class PropertyIn(BaseModel):
         return self
 
 
-class ForecastIn(BaseModel):
+class ForecastIn(StrictIn):
     valuation_id: int | None = None
     locality_id: int | None = None
     infrastructure_impact_pp: float = Field(default=0, ge=-5, le=5)
@@ -99,43 +105,43 @@ class ForecastIn(BaseModel):
     use_rental_demand_adjustment: bool = True
 
 
-class CompareIn(BaseModel):
+class CompareIn(StrictIn):
     valuation_ids: list[int] = Field(min_length=2, max_length=4)
 
 
-class ChatMessage(BaseModel):
+class ChatMessage(StrictIn):
     role: Literal["user", "assistant"]
     content: str = Field(max_length=4000)
 
 
-class ChatIn(BaseModel):
+class ChatIn(StrictIn):
     message: str = Field(min_length=1, max_length=2000)
     history: list[ChatMessage] = Field(default_factory=list, max_length=20)
     valuation_id: int | None = None
     compare_valuation_ids: list[int] = Field(default_factory=list, max_length=4)
 
 
-class SaveIn(BaseModel):
+class SaveIn(StrictIn):
     valuation_id: int
     nickname: str | None = Field(default=None, max_length=120)
     notes: str | None = Field(default=None, max_length=2000)
 
 
-class SubscribeIn(BaseModel):
+class SubscribeIn(StrictIn):
     plan_code: str = Field(max_length=30)
 
 
-class UserPatch(BaseModel):
+class UserPatch(StrictIn):
     role: Literal["user", "professional", "admin"] | None = None
     is_active: bool | None = None
 
 
-class PlanPatch(BaseModel):
+class PlanPatch(StrictIn):
     price_inr: int | None = Field(default=None, ge=0, le=10_000_000)
     is_active: bool | None = None
 
 
-class DataSourceIn(BaseModel):
+class DataSourceIn(StrictIn):
     name: str = Field(min_length=2, max_length=200)
     source_type: Literal["government", "licensed_provider", "partner", "user", "synthetic", "other"]
     url: str | None = Field(default=None, max_length=500)

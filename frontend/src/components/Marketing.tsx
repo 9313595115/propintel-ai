@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Menu, X } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { Logo } from "./Brand";
 import { Button, LinkButton } from "./ui";
@@ -23,18 +24,20 @@ export function DemoButton({ size = "md", variant = "primary", label = "Launch i
   );
 }
 
+const NAV_LINKS: [string, string][] = [
+  ["Product", "/#product"], ["Coverage", "/#coverage"], ["Methodology", "/methodology"],
+  ["Pricing", "/pricing"], ["Investors", "/investors"],
+];
+
 export function MarketingNav() {
   const { user } = useAuth();
+  const [open, setOpen] = useState(false);
   return (
     <header className="sticky top-0 z-30 border-b border-line/70 bg-paper/85 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-8 px-5">
         <Logo />
         <nav className="hidden items-center gap-6 text-sm text-ink-700 md:flex">
-          <Link href="/#product" className="hover:text-ink-900">Product</Link>
-          <Link href="/#coverage" className="hover:text-ink-900">Coverage</Link>
-          <Link href="/methodology" className="hover:text-ink-900">Methodology</Link>
-          <Link href="/pricing" className="hover:text-ink-900">Pricing</Link>
-          <Link href="/investors" className="hover:text-ink-900">Investors</Link>
+          {NAV_LINKS.map(([l, href]) => <Link key={href} href={href} className="hover:text-ink-900">{l}</Link>)}
         </nav>
         <div className="ml-auto flex items-center gap-2">
           {user ? <LinkButton href="/dashboard" size="sm" variant="dark">Open dashboard</LinkButton> : (
@@ -43,8 +46,19 @@ export function MarketingNav() {
               <LinkButton href="/register" size="sm" variant="dark">Get started</LinkButton>
             </>
           )}
+          <button type="button" aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open}
+            className="grid h-9 w-9 place-items-center rounded-lg text-ink-700 hover:bg-paper-2 md:hidden" onClick={() => setOpen(!open)}>
+            {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
         </div>
       </div>
+      {open && (
+        <nav className="border-t border-line bg-paper px-5 py-3 md:hidden">
+          {NAV_LINKS.map(([l, href]) => (
+            <Link key={href} href={href} onClick={() => setOpen(false)} className="block rounded-lg px-2 py-2.5 text-[15px] text-ink-800 hover:bg-paper-2">{l}</Link>
+          ))}
+        </nav>
+      )}
     </header>
   );
 }

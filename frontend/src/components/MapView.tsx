@@ -14,9 +14,12 @@ export type MapPoint = {
 export default function MapView({ points, center, zoom = 12, height = 360 }:
   { points: MapPoint[]; center?: [number, number]; zoom?: number; height?: number }) {
   const c: [number, number] = center || (points.length ? [points[0].lat, points[0].lon] : [23.03, 72.52]);
+  // With several points and no fixed centre, zoom to fit all of them (so none sit off-screen).
+  const bounds = !center && points.length > 1 ? (points.map((p) => [p.lat, p.lon]) as [number, number][]) : undefined;
   return (
     <div style={{ height }} className="overflow-hidden rounded-xl border border-line">
-      <MapContainer center={c} zoom={zoom} scrollWheelZoom={false} style={{ height: "100%", width: "100%" }}>
+      <MapContainer {...(bounds ? { bounds, boundsOptions: { padding: [36, 36], maxZoom: 15 } } : { center: c, zoom })}
+        scrollWheelZoom={false} style={{ height: "100%", width: "100%" }}>
         <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
                    url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
         {points.map((p, i) => (

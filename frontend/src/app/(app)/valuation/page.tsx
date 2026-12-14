@@ -140,7 +140,7 @@ export default function NewValuation() {
         <div className="space-y-6 lg:sticky lg:top-20 lg:self-start">
           <Card title="Asking price">
             <Field label="Seller's asking price (₹)" hint={f.asking_price ? `= ${inr(Number(f.asking_price))}` : "Optional: we'll tell you if it looks over- or under-priced."}>
-              <input className="input" type="number" min={100000} value={f.asking_price} onChange={(e) => set("asking_price", e.target.value)} placeholder="e.g. 8500000" />
+              <input className="input" type="number" min={100000} max={5000000000} value={f.asking_price} onChange={(e) => set("asking_price", e.target.value)} placeholder="e.g. 8500000" />
             </Field>
             <ErrorBox error={err} />
             <Button type="submit" size="lg" className="mt-4 w-full" loading={busy}>{busy ? "Analysing…" : "Get valuation"}</Button>

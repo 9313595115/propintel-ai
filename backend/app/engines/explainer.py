@@ -180,7 +180,7 @@ def _fallback(message: str, ctx: dict) -> str:
 
     if ctx.get("comparison") and has("compare", "versus", " vs", "better", "which"):
         rows = ctx["comparison"]
-        lines = [f"- **{c['property']['bhk'] or ''} {c['property']['property_type']}, {c['property']['locality_name']}** "
+        lines = [f"- **{(str(c['property']['bhk']) + ' BHK ') if c['property']['bhk'] else ''}{c['property']['property_type']}, {c['property']['locality_name']}** "
                  f"[{c['source']}]: est. {_inr(c['estimated_value'])}, ₹{c['price_per_sqft_carpet']:,}/sq ft, "
                  f"yield {c['rental'].get('gross_yield_pct') or 'n/a'}%, base growth "
                  f"{c['forecast_scenarios']['base']['cagr_pct']}%/yr, score {c['investment_score']['score']}/100"

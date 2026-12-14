@@ -3,7 +3,13 @@
 import clsx from "clsx";
 import Link from "next/link";
 import { AlertTriangle, Info, Loader2 } from "lucide-react";
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { useEffect, type ButtonHTMLAttributes, type ReactNode } from "react";
+
+/** Sets the browser tab title, e.g. "Compare properties · PropIntel AI". */
+export function useDocumentTitle(title?: string | null) {
+  // No dependency list on purpose: Next.js resets the title on in-page navigation, so re-apply after every render.
+  useEffect(() => { if (title) document.title = `${title} · PropIntel AI`; });
+}
 
 type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: "primary" | "secondary" | "ghost" | "dark" | "danger"; size?: "sm" | "md" | "lg"; loading?: boolean;
@@ -97,6 +103,7 @@ export function Spinner({ label = "Loading…" }: { label?: string }) {
 }
 
 export function PageHeader({ title, subtitle, actions, eyebrow }: { title: ReactNode; subtitle?: ReactNode; actions?: ReactNode; eyebrow?: ReactNode }) {
+  useDocumentTitle(typeof title === "string" ? title : null);
   return (
     <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div>
