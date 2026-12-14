@@ -4,6 +4,11 @@
 
 :root { color-scheme: light; }
 html, body { background: #F6F5F1; color: #0B1F33; }
+/* Anchors and browser form-error bubbles stop below the sticky top bar instead of hiding under it. */
+html { scroll-padding-top: 80px; }
+::selection { background: #CDEBE4; color: #0B1F33; }
+/* One consistent keyboard-focus ring for links and buttons (mouse clicks don't show it). */
+a:focus-visible, button:focus-visible, [role="option"]:focus-visible { outline: 2px solid #14967F; outline-offset: 2px; border-radius: 6px; }
 body { font-feature-settings: "ss01", "cv11"; -webkit-font-smoothing: antialiased; }
 .num { font-variant-numeric: tabular-nums; }
 

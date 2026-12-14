@@ -3,7 +3,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Check, Clock } from "lucide-react";
 import { PublicShell } from "@/components/Marketing";
-import { Badge, Button, ErrorBox, Notice, Spinner } from "@/components/ui";
+import { Badge, Button, ErrorBox, Notice } from "@/components/ui";
+import { Skeleton } from "@/components/Skeletons";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { num } from "@/lib/format";
@@ -34,7 +35,13 @@ export default function Pricing() {
           <p className="mt-4 text-ink-700">Start free. Pay for a single report, or subscribe for unlimited analysis.</p>
         </div>
         <Notice className="mt-6 max-w-3xl">Prices are <b>hypothetical</b> prototype pricing for discussion and can be changed by an admin. No payment gateway is connected: choosing a plan activates it in demo mode and nobody is charged. Features marked <b>Planned</b> are on the roadmap and not built yet.</Notice>
-        {loading ? <Spinner /> : <ErrorBox error={error} />}
+        <ErrorBox error={error} />
+        {loading && (
+          <div className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-5" role="status">
+            <span className="sr-only">Loading plans…</span>
+            {Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-[380px] rounded-xl" />)}
+          </div>
+        )}
         {msg && <Notice tone="info" className="mt-4 max-w-3xl">{msg}</Notice>}
         <ErrorBox error={err} />
         <div className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-5">

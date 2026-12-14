@@ -2,7 +2,8 @@
 import { useParams } from "next/navigation";
 import { HistoryChart, ScenarioChart } from "@/components/charts";
 import { Map } from "@/components/Map";
-import { Badge, Card, ErrorBox, LinkButton, Notice, PageHeader, Spinner, Stat, SyntheticBadge } from "@/components/ui";
+import { Badge, Card, ErrorBox, LinkButton, Notice, PageHeader, Stat, SyntheticBadge } from "@/components/ui";
+import { PageSkeleton } from "@/components/Skeletons";
 import { SERIES } from "@/lib/chartColors";
 import { inr, num, pct } from "@/lib/format";
 import { useFetch } from "@/lib/useFetch";
@@ -12,7 +13,7 @@ const CAT: Record<string, string> = { metro: "Metro", highway: "Road access", sc
 export default function LocalityDetail() {
   const { id } = useParams<{ id: string }>();
   const { data: l, error, loading } = useFetch<any>(`/api/localities/${id}`);
-  if (loading) return <Spinner />;
+  if (loading) return <PageSkeleton variant="detail" label="Loading locality…" />;
   if (error || !l) return <ErrorBox error={error} />;
   const pr = l.profile || {};
   const path = l.forecast.path.map((p: any) => ({ ...p }));
@@ -23,7 +24,7 @@ export default function LocalityDetail() {
         actions={<><SyntheticBadge /><LinkButton href={`/forecast?locality=${l.id}`} variant="secondary" size="sm">Edit scenarios</LinkButton>
           <LinkButton href="/valuation" size="sm">Value a property here</LinkButton></>} />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <div className="card p-5"><Stat label="Verified transactions" value="0" sub="No licensed registry data yet" /></div>
         <div className="card p-5"><Stat label="Transaction median (12 m)" value={`₹${num(l.synthetic_transactions.median_psf_12m)}`}
           sub={`${l.synthetic_transactions.count_12m} synthetic sales · IQR ₹${num(l.synthetic_transactions.p25_psf)}–${num(l.synthetic_transactions.p75_psf)}`} /></div>

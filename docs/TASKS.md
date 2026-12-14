@@ -9,11 +9,12 @@ Updated: 14 Dec 2026
 - Stage 1 audit (docs/06-STAGE1-AUDIT.md)
 - Stage 1 step 1: bugs A1–A12 fixed (branch `stage1/bug-fixes`)
 - Stage 1 step 2: navigation (branch `stage1/navigation`): public pages stay inside the sidebar when signed in; breadcrumbs; new My valuations page; Ctrl+K quick switcher; compact phone top bar; every page fits a 375 px phone; users stay signed in when the server is briefly unreachable
+- Stage 1 step 3: design polish (branch `stage1/design-polish`): app icon + phone icon + install manifest; loading placeholders on every page; empty states with icons and clear next steps; forecast opens on latest property; plain-language upgrade and sign-up messages; stat tiles two-up on phones; design rulebook (docs/07-DESIGN-SYSTEM.md)
 
 ## ⏳ Stage 1: product quality
 - [x] 1a Fix bugs A1–A12 from the audit
 - [x] 1b Navigation: one consistent app shell, breadcrumbs, quick property switcher
-- [ ] 1c Design system pass: spacing, typography, page titles, favicon, skeleton loading, empty states
+- [x] 1c Design system pass: spacing, typography, page titles, favicon, skeleton loading, empty states
 - [ ] 1d Dashboard redesign: portfolio map, property cards, alerts / "what changed"
 - [ ] 1e Valuation form: map pin picker, lakh/crore display, step progress, styled validation
 - [ ] 1f Valuation result: sticky summary + action bar, section tabs, better map, phone tables

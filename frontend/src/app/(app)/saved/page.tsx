@@ -1,8 +1,9 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { Trash2 } from "lucide-react";
-import { Button, ConfidenceBadge, EmptyState, ErrorBox, LinkButton, PageHeader, Spinner } from "@/components/ui";
+import { Trash2, Bookmark } from "lucide-react";
+import { Button, ConfidenceBadge, EmptyState, ErrorBox, LinkButton, PageHeader } from "@/components/ui";
+import { PageSkeleton } from "@/components/Skeletons";
 import { api } from "@/lib/api";
 import { dateFmt, inr, num, pct } from "@/lib/format";
 import { useFetch } from "@/lib/useFetch";
@@ -10,7 +11,7 @@ import { useFetch } from "@/lib/useFetch";
 export default function Saved() {
   const { data, error, loading, reload } = useFetch<any[]>("/api/saved");
   const [err, setErr] = useState("");
-  if (loading) return <Spinner />;
+  if (loading) return <PageSkeleton variant="cards" label="Loading saved properties…" />;
   const ids = (data || []).slice(0, 4).map((s) => s.valuation.id).join(",");
   return (
     <>
@@ -18,7 +19,7 @@ export default function Saved() {
         actions={data && data.length >= 2 ? <LinkButton href={`/compare?ids=${ids}`}>Compare shortlist</LinkButton> : null} />
       <ErrorBox error={error || err} />
       {data && data.length === 0 ? (
-        <EmptyState title="Nothing saved yet" body="Use the Save button on any valuation to add it here." action={<LinkButton href="/valuation">Value a property</LinkButton>} />
+        <EmptyState icon={Bookmark} title="Your shortlist is empty" body="Press Save on any valuation to shortlist it. Saved properties can be compared side by side." action={<LinkButton href="/valuation">Value a property</LinkButton>} />
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {data?.map((s) => {

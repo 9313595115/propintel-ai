@@ -1,7 +1,8 @@
 "use client";
 import { useState } from "react";
 import { Download, FileText } from "lucide-react";
-import { Button, Card, EmptyState, ErrorBox, Notice, PageHeader, Spinner, UpgradeGate } from "@/components/ui";
+import { Button, Card, EmptyState, ErrorBox, Notice, PageHeader, UpgradeGate } from "@/components/ui";
+import { TableSkeleton } from "@/components/Skeletons";
 import { ValuationPicker } from "@/components/ValuationPicker";
 import { api, ApiError, download } from "@/lib/api";
 import { dateFmt } from "@/lib/format";
@@ -38,7 +39,7 @@ export default function Reports() {
         </div>
         <Card title="Your reports">
           <ErrorBox error={error || err} />
-          {loading ? <Spinner /> : !data?.length ? <EmptyState title="No reports yet" body="Generate your first report from a valued property." /> : (
+          {loading ? <TableSkeleton rows={3} cols={3} /> : !data?.length ? <EmptyState icon={FileText} title="No reports yet" body="Choose a valued property on the left to create a PDF report you can share with family, a lender or an adviser." /> : (
             <ul className="-my-2 divide-y divide-line">
               {data.map((r) => (
                 <li key={r.id} className="flex items-center justify-between gap-4 py-3">

@@ -1,8 +1,9 @@
 "use client";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { ArrowUpRight, Search } from "lucide-react";
-import { ConfidenceBadge, EmptyState, ErrorBox, LinkButton, PageHeader, Segmented, Spinner } from "@/components/ui";
+import { ArrowUpRight, Search, History } from "lucide-react";
+import { ConfidenceBadge, EmptyState, ErrorBox, LinkButton, PageHeader, Segmented } from "@/components/ui";
+import { TableSkeleton } from "@/components/Skeletons";
 import { dateFmt, inr, num, pct } from "@/lib/format";
 import { useFetch } from "@/lib/useFetch";
 
@@ -36,8 +37,8 @@ export default function MyValuations() {
         title="My valuations" subtitle="Every property you have valued. Search, filter, and open any result."
         actions={<LinkButton href="/valuation">Value a property</LinkButton>} />
       <ErrorBox error={error} />
-      {loading ? <Spinner /> : !data?.length ? (
-        <EmptyState title="No valuations yet" body="Value your first property to see it here." action={<LinkButton href="/valuation">Value a property</LinkButton>} />
+      {loading ? <div className="card p-5"><TableSkeleton rows={5} cols={6} /></div> : !data?.length ? (
+        <EmptyState icon={History} title="No valuations yet" body="Every property you value is kept here, so you can search, compare and revisit it." action={<LinkButton href="/valuation">Value a property</LinkButton>} />
       ) : (
         <div className="card">
           <div className="flex flex-col gap-3 border-b border-line p-4 md:flex-row md:items-center">

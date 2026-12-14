@@ -6,7 +6,8 @@ import { useState } from "react";
 import { Bookmark, BookmarkCheck, Bot, Calculator, Download, GitCompare, LineChart } from "lucide-react";
 import { ScenarioChart } from "@/components/charts";
 import { Map } from "@/components/Map";
-import { Badge, Button, Card, ConfidenceBadge, ErrorBox, LinkButton, Notice, PageHeader, Spinner, Stat } from "@/components/ui";
+import { Badge, Button, Card, ConfidenceBadge, ErrorBox, LinkButton, Notice, PageHeader, Stat } from "@/components/ui";
+import { PageSkeleton } from "@/components/Skeletons";
 import { api, ApiError, download } from "@/lib/api";
 import { SERIES } from "@/lib/chartColors";
 import { inr, inrFull, num, pct } from "@/lib/format";
@@ -38,7 +39,7 @@ export default function ValuationResult() {
   const { data: v, error, loading, setData } = useFetch<any>(`/api/valuations/${id}`);
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState("");
-  if (loading) return <Spinner label="Loading valuation…" />;
+  if (loading) return <PageSkeleton variant="detail" label="Loading valuation…" />;
   if (error || !v) return <ErrorBox error={error} />;
   const p = v.property;
   const title = `${p.bhk ? p.bhk + " BHK " : ""}${p.property_type} · ${p.locality_name}`;

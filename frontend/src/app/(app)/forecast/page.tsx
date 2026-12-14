@@ -2,7 +2,8 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { HistoryChart, ScenarioChart } from "@/components/charts";
-import { Badge, Button, Card, ErrorBox, Field, Notice, PageHeader, Segmented, Spinner, SyntheticBadge, UpgradeGate } from "@/components/ui";
+import { Badge, Button, Card, ErrorBox, Field, Notice, PageHeader, Segmented, SyntheticBadge, UpgradeGate } from "@/components/ui";
+import { ChartSkeleton } from "@/components/Skeletons";
 import { ValuationPicker } from "@/components/ValuationPicker";
 import { api, ApiError } from "@/lib/api";
 import { inr, num, pct } from "@/lib/format";
@@ -38,6 +39,16 @@ function ForecastInner() {
   }, [mode, vid, lid, a]);
 
   useEffect(() => { run(); /* eslint-disable-next-line */ }, [mode, vid, lid]);
+
+  // Open on something useful instead of a blank panel: the latest valued property,
+  // or the first locality if the user hasn't valued anything yet. A link with ?valuation= or ?locality= wins.
+  const { data: vals } = useFetch<any[]>(sp.get("valuation") || sp.get("locality") ? null : "/api/valuations");
+  useEffect(() => {
+    if (vid || lid || !vals || !meta) return;
+    if (vals.length) setVid(String(vals[0].id));
+    else if (meta.localities?.length) { setMode("locality"); setLid(String(meta.localities[0].id)); }
+    /* eslint-disable-next-line */
+  }, [vals, meta]);
 
   if (gate) return <><PageHeader eyebrow="Module B" title="Future price scenarios" /><UpgradeGate message={gate} /></>;
   const isValue = res?.start_basis?.startsWith("property");
@@ -83,8 +94,8 @@ function ForecastInner() {
 
         <div className="min-w-0 space-y-6">
           <ErrorBox error={err} />
-          {!res && !busy && <Notice tone="info">Choose a valued property or a locality to see its scenarios.</Notice>}
-          {busy && !res && <Spinner label="Projecting scenarios…" />}
+          {!res && !busy && !err && <div className="card p-5"><ChartSkeleton height={320} /></div>}
+          {busy && !res && <div className="card p-5"><ChartSkeleton height={320} /></div>}
           {res && (
             <>
               <Card title={`${res.locality.name}${isValue ? ` · valuation #${res.valuation_id}` : ""}`}

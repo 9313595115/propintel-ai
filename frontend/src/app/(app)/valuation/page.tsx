@@ -3,7 +3,8 @@ import clsx from "clsx";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Wand2 } from "lucide-react";
-import { Button, Card, ErrorBox, Field, Notice, PageHeader, Segmented, Spinner, UpgradeGate } from "@/components/ui";
+import { Button, Card, ErrorBox, Field, Notice, PageHeader, Segmented, UpgradeGate } from "@/components/ui";
+import { PageSkeleton } from "@/components/Skeletons";
 import { api, ApiError } from "@/lib/api";
 import { inr } from "@/lib/format";
 import { useFetch } from "@/lib/useFetch";
@@ -23,7 +24,7 @@ export default function NewValuation() {
   const [gate, setGate] = useState("");
   const [busy, setBusy] = useState(false);
   const set = (k: string, v: any) => setF((s) => ({ ...s, [k]: v }));
-  if (loading || !meta) return <Spinner />;
+  if (loading || !meta) return <PageSkeleton variant="form" label="Loading form…" />;
 
   const residential = ["Apartment", "Villa", "Independent House"].includes(f.property_type);
   const isPlot = f.property_type === "Plot";

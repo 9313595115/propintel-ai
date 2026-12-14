@@ -1,6 +1,7 @@
 "use client";
 import { PublicShell } from "@/components/Marketing";
-import { Badge, Notice, Spinner } from "@/components/ui";
+import { Badge, Notice } from "@/components/ui";
+import { TableSkeleton } from "@/components/Skeletons";
 import { inr, num, pct } from "@/lib/format";
 import { useFetch } from "@/lib/useFetch";
 
@@ -31,7 +32,7 @@ export default function Methodology() {
         </div>
 
         <h2 className="mt-14 font-display text-2xl">Live model metrics</h2>
-        {loading ? <Spinner /> : !m ? <p className="mt-2 text-sm text-ink-500">No trained model found. Run the seed script.</p> : (
+        {loading ? <div className="card mt-4 p-5"><TableSkeleton rows={3} cols={4} /></div> : !m ? <p className="mt-2 text-sm text-ink-500">No trained model found. Run the seed script.</p> : (
           <div className="card mt-4 overflow-x-auto p-5">
             <div className="mb-3 flex flex-wrap items-center gap-2 text-sm"><b>{data.model.version}</b><span className="text-ink-500">· {data.model.algorithm} · {num(data.model.training_rows)} training rows</span><Badge tone="warn">synthetic hold-out</Badge></div>
             <table className="table-base">

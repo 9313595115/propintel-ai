@@ -99,13 +99,22 @@ def active_plan(db: Session, user: User) -> Plan:
     return plan or db.scalars(select(Plan).where(Plan.code == "free")).one()
 
 
+FEATURE_NAMES = {"forecast": "Price scenarios", "investment": "The investment calculator",
+                 "compare": "Property comparison", "reports": "PDF reports"}
+
+
 def require_feature(db: Session, user: User, feature: str) -> None:
     """Raise 402 (Payment Required) if the user's plan doesn't include a feature."""
     plan = active_plan(db, user)
     if not plan.limits.get(feature, False):
+        name = FEATURE_NAMES.get(feature, feature)
+        # List the plans that really include this feature, straight from the plan settings.
+        plans = [p.name for p in db.scalars(select(Plan).where(Plan.is_active).order_by(Plan.sort_order))
+                 if (p.limits or {}).get(feature)]
+        where = ", ".join(plans[:-1]) + f" and {plans[-1]}" if len(plans) > 1 else (plans[0] if plans else "paid")
         raise HTTPException(
             status.HTTP_402_PAYMENT_REQUIRED,
-            f"'{feature}' is included in Premium and higher plans. Upgrade on the Pricing page.",
+            f"{name} {'are' if name.endswith('s') else 'is'} included in the {where} plans. Compare plans on the Pricing page.",
         )
 
 

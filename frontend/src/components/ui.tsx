@@ -2,7 +2,7 @@
 /** Small, consistent UI building blocks used across every page. */
 import clsx from "clsx";
 import Link from "next/link";
-import { AlertTriangle, ChevronRight, Info, Loader2 } from "lucide-react";
+import { AlertTriangle, ChevronRight, Inbox, Info, Loader2, Lock, type LucideIcon } from "lucide-react";
 import { useEffect, type ButtonHTMLAttributes, type ReactNode } from "react";
 
 /** Sets the browser tab title, e.g. "Compare properties · PropIntel AI". */
@@ -149,12 +149,16 @@ export function Field({ label, hint, children, error }: { label: string; hint?: 
   );
 }
 
-export function EmptyState({ title, body, action }: { title: string; body?: string; action?: ReactNode }) {
+export function EmptyState({ title, body, action, icon: Icon = Inbox }:
+  { title: string; body?: string; action?: ReactNode; icon?: LucideIcon }) {
   return (
     <div className="flex flex-col items-center rounded-xl border border-dashed border-line bg-white/60 px-6 py-12 text-center">
+      <div className="mb-4 grid h-12 w-12 place-items-center rounded-full bg-brand-50 ring-8 ring-brand-50/40">
+        <Icon className="h-5 w-5 text-brand-700" strokeWidth={1.8} aria-hidden />
+      </div>
       <div className="text-[15px] font-semibold text-ink-900">{title}</div>
-      {body && <p className="mt-1 max-w-sm text-sm text-ink-500">{body}</p>}
-      {action && <div className="mt-4">{action}</div>}
+      {body && <p className="mt-1 max-w-sm text-sm leading-relaxed text-ink-500">{body}</p>}
+      {action && <div className="mt-5">{action}</div>}
     </div>
   );
 }
@@ -176,10 +180,16 @@ export function Segmented<T extends string>({ value, options, onChange }: { valu
 /** Upgrade prompt shown when the API returns 402 (feature not in plan). */
 export function UpgradeGate({ message }: { message: string }) {
   return (
-    <div className="card flex flex-col items-start gap-3 p-6">
-      <Badge tone="brand">Premium feature</Badge>
-      <p className="text-sm text-ink-700">{message}</p>
-      <LinkButton href="/pricing">See plans</LinkButton>
+    <div className="card flex flex-col items-center px-6 py-12 text-center">
+      <div className="mb-4 grid h-12 w-12 place-items-center rounded-full bg-brand-50 ring-8 ring-brand-50/40">
+        <Lock className="h-5 w-5 text-brand-700" strokeWidth={1.8} aria-hidden />
+      </div>
+      <Badge tone="brand">Paid feature</Badge>
+      <p className="mt-3 max-w-md text-sm leading-relaxed text-ink-700">{message}</p>
+      <div className="mt-5 flex flex-wrap justify-center gap-2">
+        <LinkButton href="/pricing">Compare plans</LinkButton>
+        <LinkButton href="/dashboard" variant="secondary">Back to dashboard</LinkButton>
+      </div>
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter, Fraunces } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/lib/auth";
@@ -10,6 +10,8 @@ export const metadata: Metadata = {
   title: { default: "PropIntel AI: Property intelligence for India", template: "%s · PropIntel AI" },
   description: "Independent AI property valuation, price scenarios, investment analysis and locality intelligence. Starting with Ahmedabad.",
 };
+
+export const viewport: Viewport = { themeColor: "#0B1F33" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

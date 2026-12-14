@@ -1,4 +1,5 @@
 "use client";
+import { GitCompare } from "lucide-react";
 import clsx from "clsx";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -6,7 +7,8 @@ import { Suspense, useEffect, useState } from "react";
 import { MetricBars } from "@/components/charts";
 import { Map } from "@/components/Map";
 import { Markdown } from "@/components/Markdown";
-import { Badge, Button, Card, ConfidenceBadge, EmptyState, ErrorBox, LinkButton, Notice, PageHeader, Spinner, UpgradeGate } from "@/components/ui";
+import { Badge, Button, Card, ConfidenceBadge, EmptyState, ErrorBox, LinkButton, Notice, PageHeader, UpgradeGate } from "@/components/ui";
+import { PageSkeleton } from "@/components/Skeletons";
 import { api, ApiError } from "@/lib/api";
 import { SERIES } from "@/lib/chartColors";
 import { inr, num, pct } from "@/lib/format";
@@ -46,14 +48,14 @@ function CompareInner() {
   useEffect(() => { if (sel.length >= 2 && !res) run(); /* eslint-disable-next-line */ }, []);
 
   if (gate) return <><PageHeader eyebrow="Module D" title="Compare properties" /><UpgradeGate message={gate} /></>;
-  if (loading) return <Spinner />;
+  if (loading) return <PageSkeleton variant="panels" label="Loading your properties…" />;
   const toggle = (id: number) => setSel((s) => (s.includes(id) ? s.filter((x) => x !== id) : s.length >= 4 ? s : [...s, id]));
 
   return (
     <>
       <PageHeader eyebrow="Module D · Comparison" title="Compare properties" subtitle="Pick 2 to 4 valued properties. We line them up on value, price, yield, growth, confidence and risk." />
       {vals && vals.length < 2 ? (
-        <EmptyState title="Value at least two properties first" action={<LinkButton href="/valuation">Value a property</LinkButton>} />
+        <EmptyState icon={GitCompare} title="Value at least two properties first" body="Comparison lines properties up on value, price per sq ft, yield, growth scenarios and risk." action={<LinkButton href="/valuation">Value a property</LinkButton>} />
       ) : (
         <Card title={`Select properties (${sel.length}/4)`} action={<Button onClick={run} disabled={sel.length < 2} loading={busy}>Compare</Button>}>
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">

@@ -2,14 +2,15 @@
 import Link from "next/link";
 import { ArrowUpRight, Bookmark, FileText, Sparkles } from "lucide-react";
 import { Sparkline } from "@/components/charts";
-import { Badge, Card, ConfidenceBadge, EmptyState, ErrorBox, LinkButton, PageHeader, Spinner, Stat, SyntheticBadge } from "@/components/ui";
+import { Badge, Card, ConfidenceBadge, EmptyState, ErrorBox, LinkButton, PageHeader, Stat, SyntheticBadge } from "@/components/ui";
+import { PageSkeleton } from "@/components/Skeletons";
 import { SERIES } from "@/lib/chartColors";
 import { inr, num, pct } from "@/lib/format";
 import { useFetch } from "@/lib/useFetch";
 
 export default function Dashboard() {
   const { data: d, error, loading } = useFetch<any>("/api/dashboard");
-  if (loading) return <Spinner />;
+  if (loading) return <PageSkeleton variant="dashboard" label="Loading your dashboard…" />;
   if (error || !d) return <ErrorBox error={error} />;
   const quota = d.usage.quota;
   return (
@@ -19,7 +20,7 @@ export default function Dashboard() {
         actions={<><LinkButton href="/valuation" ><Sparkles className="h-4 w-4" /> Value a property</LinkButton>
           <LinkButton href="/assistant" variant="secondary">Ask the AI assistant</LinkButton></>} />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <div className="card p-5"><Stat label="Valuations" value={d.counts.valuations}
           sub={quota ? `${d.usage.valuations_this_month} of ${quota} used this month` : "Unlimited on your plan"} /></div>
         <div className="card p-5"><Stat label="Saved properties" value={d.counts.saved} sub={<Link className="link" href="/saved">View shortlist</Link>} /></div>
@@ -30,7 +31,7 @@ export default function Dashboard() {
       <div className="mt-6 grid gap-6 lg:grid-cols-[1.6fr_1fr]">
         <Card title="Recent valuations" action={<Link href="/valuations" className="text-xs text-brand-700">View all →</Link>}>
           {d.recent_valuations.length === 0 ? (
-            <EmptyState title="No valuations yet" body="Value your first property to see its estimate, scenarios and risks."
+            <EmptyState icon={Sparkles} title="No valuations yet" body="Value your first property to see its estimate, scenarios and risks."
               action={<LinkButton href="/valuation">Start a valuation</LinkButton>} />
           ) : (
             <div className="-mx-5 -my-5 overflow-x-auto">

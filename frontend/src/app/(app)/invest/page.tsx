@@ -2,7 +2,8 @@
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { BuyRentChart, CashFlowChart } from "@/components/charts";
-import { Button, Card, ErrorBox, Field, Notice, PageHeader, Spinner, Stat, UpgradeGate } from "@/components/ui";
+import { Button, Card, ErrorBox, Field, Notice, PageHeader, Stat, UpgradeGate } from "@/components/ui";
+import { ChartSkeleton } from "@/components/Skeletons";
 import { ValuationPicker } from "@/components/ValuationPicker";
 import { api, ApiError } from "@/lib/api";
 import { inr, inrFull, pct } from "@/lib/format";
@@ -65,7 +66,7 @@ function InvestInner() {
               ))}
               <div className="p-4"><Button type="submit" className="w-full" loading={busy}>Recalculate</Button></div>
             </form>
-          ) : <Spinner />}
+          ) : <div className="card p-5"><ChartSkeleton height={360} /></div>}
         </div>
 
         <div className="min-w-0 space-y-6">

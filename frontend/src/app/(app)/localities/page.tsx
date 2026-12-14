@@ -3,7 +3,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { MultiLocalityChart } from "@/components/charts";
 import { Map } from "@/components/Map";
-import { Card, ErrorBox, Notice, PageHeader, Spinner, SyntheticBadge } from "@/components/ui";
+import { Card, ErrorBox, Notice, PageHeader, SyntheticBadge } from "@/components/ui";
+import { ChartSkeleton, PageSkeleton } from "@/components/Skeletons";
 import { api } from "@/lib/api";
 import { SERIES } from "@/lib/chartColors";
 import { num, pct } from "@/lib/format";
@@ -17,7 +18,7 @@ export default function Localities() {
     Promise.all(locs.map((l) => api(`/api/localities/${l.id}`)))
       .then((ds) => setHist(ds.map((d: any) => ({ name: d.name, history: d.history.map((h: any) => ({ quarter: h.quarter, psf: h.transaction_psf })) }))));
   }, [locs]);
-  if (loading) return <Spinner />;
+  if (loading) return <PageSkeleton variant="panels" label="Loading localities…" />;
   if (error || !locs) return <ErrorBox error={error} />;
   return (
     <>
@@ -26,7 +27,7 @@ export default function Localities() {
       <Notice className="mb-6"><b>No verified registry transactions are licensed yet.</b> Figures below come from the synthetic demonstration dataset. Infrastructure entries are placeholders until verified with official sources (AMC, AUDA, GMRC).</Notice>
       <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         <Card title="Price trend by locality" subtitle="Quarterly median ₹/sq ft (carpet), apartments, synthetic transactions">
-          {hist.length ? <MultiLocalityChart series={hist} /> : <Spinner />}
+          {hist.length ? <MultiLocalityChart series={hist} /> : <ChartSkeleton height={300} />}
         </Card>
         <Card title="Map">
           <Map points={locs.map((l, i) => ({ lat: l.lat, lon: l.lon, label: l.name, color: SERIES[i], radius: 11,

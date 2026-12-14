@@ -12,10 +12,17 @@ export class ApiError extends Error {
 export const getToken = () => (typeof window === "undefined" ? null : localStorage.getItem(TOKEN_KEY));
 export const setToken = (t: string | null) => (t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY));
 
+/** Turn a server validation error into plain language (e.g. no technical email-validator text). */
+function friendlyFieldError(e: any): string {
+  const field = Array.isArray(e?.loc) ? String(e.loc[e.loc.length - 1]) : "";
+  if (field === "email") return "Please enter a valid email address.";
+  return String(e?.msg || e).replace(/^Value error, /, "");
+}
+
 function messageFrom(body: any, status: number): string {
   const d = body?.detail;
   if (typeof d === "string") return d;
-  if (Array.isArray(d)) return d.map((e) => String(e.msg || e).replace(/^Value error, /, "")).join(" · ");
+  if (Array.isArray(d)) return d.map(friendlyFieldError).join(" · ");
   if (status >= 500) return "Something went wrong on the server. Please try again.";
   return `Request failed (${status}).`;
 }

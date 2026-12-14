@@ -169,3 +169,12 @@ def test_blank_calculator_defaults_include_rent(client, investor):
     """A6: the blank calculator should not start with zero rent for buy-vs-rent."""
     d = client.get("/api/investment/defaults", headers=investor).json()
     assert d["monthly_rent"] > 0 and d["rent_if_not_buying"] > 0
+
+
+def test_upgrade_message_is_plain_language(client, free):
+    """Paid-feature messages use readable names and list only plans that truly include the feature."""
+    r = client.post("/api/compare", json={"valuation_ids": [1, 2]}, headers=free)
+    assert r.status_code == 402
+    msg = r.json()["detail"]
+    assert msg.startswith("Property comparison is included in the") and "Individual Report" not in msg
+    assert "Premium" in msg

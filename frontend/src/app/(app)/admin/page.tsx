@@ -1,8 +1,9 @@
 "use client";
 import { useRef, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { Download, RefreshCw, Upload } from "lucide-react";
-import { Badge, Button, Card, EmptyState, ErrorBox, Field, Notice, PageHeader, Segmented, Spinner, Stat } from "@/components/ui";
+import { Download, RefreshCw, Upload, CreditCard, Activity } from "lucide-react";
+import { Badge, Button, Card, EmptyState, ErrorBox, Field, Notice, PageHeader, Segmented, Stat } from "@/components/ui";
+import { PageSkeleton, TableSkeleton } from "@/components/Skeletons";
 import { api, API_URL, getToken } from "@/lib/api";
 import { useRequireAuth } from "@/lib/auth";
 import { AXIS, GRID, SERIES } from "@/lib/chartColors";
@@ -19,7 +20,7 @@ const TABS: { value: Tab; label: string }[] = [
 export default function Admin() {
   const { user } = useRequireAuth("admin");
   const [tab, setTab] = useState<Tab>("overview");
-  if (!user || user.role !== "admin") return <Spinner />;
+  if (!user || user.role !== "admin") return <PageSkeleton variant="list" label="Loading admin console…" />;
   return (
     <>
       <PageHeader eyebrow="Administration" title="Admin console" subtitle="Users, data sources, imports, models, subscriptions and system activity. Every change is written to the audit log." />
@@ -39,11 +40,11 @@ export default function Admin() {
 
 function Overview() {
   const { data: d, error, loading } = useFetch<any>("/api/admin/overview");
-  if (loading) return <Spinner />;
+  if (loading) return <div className="card p-5"><TableSkeleton rows={6} cols={5} /></div>;
   if (!d) return <ErrorBox error={error} />;
   return (
     <div className="min-w-0 space-y-6">
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <Stat label="Users" value={num(d.users)} sub={`${d.active_users} active`} />
         <Stat label="Valuations" value={num(d.valuations)} sub={`${d.valuations_7d} in last 7 days`} />
         <Stat label="Active subscriptions" value={num(d.active_subscriptions)} sub="demo activations, no payments" />
@@ -84,7 +85,7 @@ function Users() {
     setErr("");
     try { await api(`/api/admin/users/${id}`, { method: "PATCH", body }); reload(); } catch (e) { setErr((e as Error).message); }
   };
-  if (loading) return <Spinner />;
+  if (loading) return <div className="card p-5"><TableSkeleton rows={6} cols={5} /></div>;
   return (
     <Card title="Users" subtitle="Change roles or deactivate accounts. Passwords are stored only as bcrypt hashes.">
       <ErrorBox error={error || err} />
@@ -124,7 +125,7 @@ function Sources() {
     setBusy(false);
   };
   const set = (k: string) => (e: any) => setForm({ ...form, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value });
-  if (loading) return <Spinner />;
+  if (loading) return <div className="card p-5"><TableSkeleton rows={6} cols={5} /></div>;
   return (
     <div className="min-w-0 space-y-6">
       <Notice tone="info">Register every source with its licence status before importing. Sources marked <b>pending</b> or <b>not_permitted</b> must not be used commercially. PropIntel does not scrape portals.</Notice>
@@ -215,7 +216,7 @@ function Imports() {
         )}
       </div>
       <Card title="Import history">
-        {loading ? <Spinner /> : !data?.length ? <EmptyState title="No imports yet" /> : (
+        {loading ? <TableSkeleton rows={4} cols={6} /> : !data?.length ? <EmptyState icon={Upload} title="No imports yet" body="Upload a CSV or Excel file tied to a registered data source." /> : (
           <div className="overflow-x-auto"><table className="table-base">
             <thead><tr><th>#</th><th>File</th><th>Status</th><th className="text-right">Rows</th><th className="text-right">Imported</th><th className="text-right">Dupes</th><th className="text-right">Invalid</th><th>When</th></tr></thead>
             <tbody>{data.map((j) => (
@@ -240,7 +241,7 @@ function Models() {
     try { await api("/api/admin/models/retrain", { method: "POST" }); reload(); } catch (e) { setErr((e as Error).message); }
     setBusy(false);
   };
-  if (loading) return <Spinner />;
+  if (loading) return <div className="card p-5"><TableSkeleton rows={6} cols={5} /></div>;
   const active = data?.versions.find((v: any) => v.is_active);
   const m = active?.metrics;
   return (
@@ -279,7 +280,7 @@ function Models() {
 
 function Predictions() {
   const { data, loading } = useFetch<any[]>("/api/admin/predictions");
-  if (loading) return <Spinner />;
+  if (loading) return <div className="card p-5"><TableSkeleton rows={6} cols={5} /></div>;
   return (
     <Card title="Recent valuations" subtitle="Latest 100 predictions across all users">
       <div className="overflow-x-auto"><table className="table-base">
@@ -322,7 +323,7 @@ function Billing() {
               <td><Button size="sm" variant="ghost" onClick={() => toggle(p)}>{p.is_active ? "Active" : "Inactive"}</Button></td></tr>))}</tbody></table>
       </Card>
       <Card title="Subscriptions">
-        {!subs?.length ? <EmptyState title="No subscriptions" /> : (
+        {!subs?.length ? <EmptyState icon={CreditCard} title="No subscriptions yet" /> : (
           <table className="table-base"><thead><tr><th>User</th><th>Plan</th><th>Status</th><th className="text-right">Price</th><th>Payment ref</th><th>Started</th></tr></thead>
             <tbody>{subs.map((s) => (
               <tr key={s.id}><td className="text-xs">{s.email}</td><td>{s.plan}</td><td><Badge tone={s.status === "active" ? "good" : "neutral"}>{s.status}</Badge></td>
@@ -335,10 +336,10 @@ function Billing() {
 
 function Usage() {
   const { data, loading } = useFetch<any[]>("/api/admin/api-usage");
-  if (loading) return <Spinner />;
+  if (loading) return <div className="card p-5"><TableSkeleton rows={6} cols={5} /></div>;
   return (
     <Card title="API usage (last 7 days)" subtitle="Calls per endpoint, average latency and error count">
-      {!data?.length ? <EmptyState title="No API calls logged yet" /> : (
+      {!data?.length ? <EmptyState icon={Activity} title="No API calls logged yet" /> : (
         <table className="table-base"><thead><tr><th>Endpoint</th><th className="text-right">Calls</th><th className="text-right">Avg ms</th><th className="text-right">Errors</th></tr></thead>
           <tbody>{data.map((r) => (
             <tr key={r.path}><td className="font-mono text-xs">{r.path}</td><td className="num text-right">{num(r.calls)}</td><td className="num text-right">{r.avg_ms}</td>
@@ -350,7 +351,7 @@ function Usage() {
 
 function Audit() {
   const { data, loading } = useFetch<any[]>("/api/admin/audit-logs");
-  if (loading) return <Spinner />;
+  if (loading) return <div className="card p-5"><TableSkeleton rows={6} cols={5} /></div>;
   return (
     <Card title="Audit log" subtitle="Latest 200 security-relevant events">
       <div className="overflow-x-auto"><table className="table-base">
