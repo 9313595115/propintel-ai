@@ -10,7 +10,7 @@ estimate still carries the "DEMONSTRATION ESTIMATE" label.
 | Code | GitHub repository | private repository | ₹0 |
 | Website (Next.js) | Render web service `propintel-web` | Free | ₹0 |
 | API (FastAPI) | Render web service `propintel-api` | Free | ₹0 |
-| Database (PostgreSQL) | alwaysdata | Free (100 MB; the demo data needs about 2 MB) | ₹0 |
+| Database (MySQL / MariaDB) | alwaysdata | Free (100 MB; the demo data needs about 2 MB) | ₹0 |
 
 Limits of the free plans:
 - Render free services **sleep after 15 minutes** without visitors. The next visit takes about a
@@ -27,7 +27,7 @@ All set in the Render dashboard; none are stored in the code.
 
 | Service | Name | What it is |
 |---|---|---|
-| API | `DATABASE_URL` | `postgresql+psycopg://USER:PASSWORD@postgresql-ACCOUNT.alwaysdata.net:5432/DBNAME` (you type it) |
+| API | `DATABASE_URL` | `mysql+pymysql://USER:PASSWORD@mysql-ACCOUNT.alwaysdata.net:3306/DBNAME?charset=utf8mb4` (you type it). PostgreSQL also works: `postgresql+psycopg://USER:PASSWORD@postgresql-ACCOUNT.alwaysdata.net:5432/DBNAME` |
 | API | `CORS_ORIGINS` | the website address, e.g. `https://propintel-web.onrender.com` |
 | API | `JWT_SECRET`, `DEMO_ADMIN_PASSWORD`, `DEMO_INVESTOR_PASSWORD`, `DEMO_FREE_PASSWORD` | random values Render creates; open the service's *Environment* tab to see the demo passwords |
 | API | `ANTHROPIC_API_KEY` | optional; leave empty to use the built-in assistant (no cost) |

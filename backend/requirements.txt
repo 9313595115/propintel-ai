@@ -6,6 +6,7 @@ python-multipart>=0.0.9      # file uploads (CSV/Excel import)
 sqlalchemy>=2.0
 alembic>=1.13                # database migrations
 psycopg[binary]>=3.2         # PostgreSQL driver (only used when DATABASE_URL points to Postgres)
+PyMySQL>=1.1                 # MySQL / MariaDB driver (only used when DATABASE_URL starts with mysql+pymysql)
 # --- Validation / settings ---
 pydantic>=2.7
 pydantic-settings>=2.3

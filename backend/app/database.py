@@ -16,6 +16,9 @@ engine = create_engine(
     settings.database_url,
     connect_args={"check_same_thread": False} if _is_sqlite else {},
     pool_pre_ping=True,
+    # Hosted MySQL/PostgreSQL servers close connections left idle for a few minutes;
+    # recycling them first avoids "server has gone away" errors.
+    pool_recycle=-1 if _is_sqlite else 280,
 )
 
 if _is_sqlite:

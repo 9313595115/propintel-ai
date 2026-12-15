@@ -18,7 +18,7 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.8
-      - key: DATABASE_URL          # alwaysdata PostgreSQL address, including its password
+      - key: DATABASE_URL          # alwaysdata MySQL address, including its password
         sync: false
       - key: CORS_ORIGINS          # the website's address, e.g. https://propintel-web.onrender.com
         sync: false

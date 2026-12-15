@@ -16,7 +16,7 @@ import uuid
 from datetime import date, datetime, timezone
 
 from sqlalchemy import (
-    JSON, Boolean, CheckConstraint, Date, DateTime, Float, ForeignKey, Index,
+    JSON, Boolean, CheckConstraint, Date, DateTime, Double, ForeignKey, Index,
     Integer, String, Text, UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -96,7 +96,7 @@ class DataSource(Base):
     licence_status: Mapped[str] = mapped_column(String(30), default="pending")
     verification_status: Mapped[str] = mapped_column(String(30), default="unverified")
     freshness_days: Mapped[int | None] = mapped_column(Integer)      # how often it is refreshed
-    quality_score: Mapped[float | None] = mapped_column(Float)       # 0-100, internal assessment
+    quality_score: Mapped[float | None] = mapped_column(Double)       # 0-100, internal assessment
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     notes: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
@@ -119,8 +119,8 @@ class Locality(Base):
     slug: Mapped[str] = mapped_column(String(120), unique=True)
     city: Mapped[str] = mapped_column(String(80), index=True)
     state: Mapped[str] = mapped_column(String(80), default="Gujarat")
-    latitude: Mapped[float | None] = mapped_column(Float)
-    longitude: Mapped[float | None] = mapped_column(Float)
+    latitude: Mapped[float | None] = mapped_column(Double)
+    longitude: Mapped[float | None] = mapped_column(Double)
     description: Mapped[str | None] = mapped_column(Text)
     profile: Mapped[dict | None] = mapped_column(JSON)   # synthetic indicator scores (connectivity, social infra…)
     aliases: Mapped[list | None] = mapped_column(JSON)   # other spellings accepted by the import tool
@@ -140,8 +140,8 @@ class Project(Base):
     launch_year: Mapped[int | None] = mapped_column(Integer)
     total_units: Mapped[int | None] = mapped_column(Integer)
     amenities: Mapped[list | None] = mapped_column(JSON)
-    latitude: Mapped[float | None] = mapped_column(Float)
-    longitude: Mapped[float | None] = mapped_column(Float)
+    latitude: Mapped[float | None] = mapped_column(Double)
+    longitude: Mapped[float | None] = mapped_column(Double)
     is_synthetic: Mapped[bool] = mapped_column(Boolean, default=False)
     source_id: Mapped[int | None] = mapped_column(ForeignKey("data_sources.id"))
     source_url: Mapped[str | None] = mapped_column(String(500))   # page where the fact can be checked
@@ -160,12 +160,12 @@ class Property(Base):
     locality_id: Mapped[int] = mapped_column(ForeignKey("localities.id"), index=True)
     project_id: Mapped[int | None] = mapped_column(ForeignKey("projects.id"))
     address: Mapped[str | None] = mapped_column(String(300))
-    latitude: Mapped[float | None] = mapped_column(Float)
-    longitude: Mapped[float | None] = mapped_column(Float)
+    latitude: Mapped[float | None] = mapped_column(Double)
+    longitude: Mapped[float | None] = mapped_column(Double)
     bhk: Mapped[int | None] = mapped_column(Integer)
-    carpet_area: Mapped[float] = mapped_column(Float)          # sq ft (RERA basis)
-    built_up_area: Mapped[float | None] = mapped_column(Float)
-    super_built_up_area: Mapped[float | None] = mapped_column(Float)
+    carpet_area: Mapped[float] = mapped_column(Double)          # sq ft (RERA basis)
+    built_up_area: Mapped[float | None] = mapped_column(Double)
+    super_built_up_area: Mapped[float | None] = mapped_column(Double)
     building_age: Mapped[int | None] = mapped_column(Integer)  # years
     floor: Mapped[int | None] = mapped_column(Integer)
     total_floors: Mapped[int | None] = mapped_column(Integer)
@@ -195,8 +195,8 @@ class Transaction(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     property_id: Mapped[str] = mapped_column(ForeignKey("properties.id", ondelete="CASCADE"), index=True)
     locality_id: Mapped[int] = mapped_column(ForeignKey("localities.id"))
-    price: Mapped[float] = mapped_column(Float)                # INR
-    price_per_sqft: Mapped[float] = mapped_column(Float)       # INR per carpet sq ft
+    price: Mapped[float] = mapped_column(Double)                # INR
+    price_per_sqft: Mapped[float] = mapped_column(Double)       # INR per carpet sq ft
     price_type: Mapped[str] = mapped_column(String(30))
     transaction_date: Mapped[date] = mapped_column(Date)
     source_id: Mapped[int | None] = mapped_column(ForeignKey("data_sources.id"))
@@ -217,8 +217,8 @@ class Listing(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     property_id: Mapped[str] = mapped_column(ForeignKey("properties.id", ondelete="CASCADE"), index=True)
     locality_id: Mapped[int] = mapped_column(ForeignKey("localities.id"))
-    asking_price: Mapped[float] = mapped_column(Float)
-    price_per_sqft: Mapped[float] = mapped_column(Float)
+    asking_price: Mapped[float] = mapped_column(Double)
+    price_per_sqft: Mapped[float] = mapped_column(Double)
     price_type: Mapped[str] = mapped_column(String(30))
     listed_date: Mapped[date] = mapped_column(Date)
     status: Mapped[str] = mapped_column(String(20), default="active")
@@ -238,9 +238,9 @@ class RentalRecord(Base):
     locality_id: Mapped[int] = mapped_column(ForeignKey("localities.id"))
     property_type: Mapped[str] = mapped_column(String(30), default="Apartment")
     bhk: Mapped[int | None] = mapped_column(Integer)
-    carpet_area: Mapped[float] = mapped_column(Float)
+    carpet_area: Mapped[float] = mapped_column(Double)
     furnishing: Mapped[str | None] = mapped_column(String(30))
-    monthly_rent: Mapped[float] = mapped_column(Float)
+    monthly_rent: Mapped[float] = mapped_column(Double)
     price_type: Mapped[str] = mapped_column(String(30))
     observed_date: Mapped[date] = mapped_column(Date)
     source_id: Mapped[int | None] = mapped_column(ForeignKey("data_sources.id"))
@@ -262,9 +262,9 @@ class Infrastructure(Base):
     source_url: Mapped[str | None] = mapped_column(String(500))
     as_of: Mapped[date | None] = mapped_column(Date)     # when the fact was checked
     import_job_id: Mapped[int | None] = mapped_column(ForeignKey("import_jobs.id", ondelete="SET NULL"), index=True)
-    distance_km: Mapped[float | None] = mapped_column(Float)
-    latitude: Mapped[float | None] = mapped_column(Float)
-    longitude: Mapped[float | None] = mapped_column(Float)
+    distance_km: Mapped[float | None] = mapped_column(Double)
+    latitude: Mapped[float | None] = mapped_column(Double)
+    longitude: Mapped[float | None] = mapped_column(Double)
     data_label: Mapped[str] = mapped_column(String(30), default="synthetic_demo")
     source_id: Mapped[int | None] = mapped_column(ForeignKey("data_sources.id"))
 
@@ -276,14 +276,14 @@ class ValuationResult(Base):
     user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     property_id: Mapped[str] = mapped_column(ForeignKey("properties.id", ondelete="CASCADE"))
     model_version: Mapped[str] = mapped_column(String(40))
-    estimated_value: Mapped[float] = mapped_column(Float)
-    min_value: Mapped[float] = mapped_column(Float)
-    max_value: Mapped[float] = mapped_column(Float)
-    price_per_sqft: Mapped[float] = mapped_column(Float)
-    asking_price: Mapped[float | None] = mapped_column(Float)
-    asking_gap_pct: Mapped[float | None] = mapped_column(Float)   # + = asking above estimate
+    estimated_value: Mapped[float] = mapped_column(Double)
+    min_value: Mapped[float] = mapped_column(Double)
+    max_value: Mapped[float] = mapped_column(Double)
+    price_per_sqft: Mapped[float] = mapped_column(Double)
+    asking_price: Mapped[float | None] = mapped_column(Double)
+    asking_gap_pct: Mapped[float | None] = mapped_column(Double)   # + = asking above estimate
     confidence_level: Mapped[str] = mapped_column(String(20))
-    confidence_score: Mapped[float] = mapped_column(Float)
+    confidence_score: Mapped[float] = mapped_column(Double)
     result: Mapped[dict] = mapped_column(JSON)                    # full engine output (comps, factors, rent, score)
     data_label: Mapped[str] = mapped_column(String(30), default="synthetic_demo")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
@@ -298,7 +298,7 @@ class ForecastResult(Base):
     locality_id: Mapped[int] = mapped_column(ForeignKey("localities.id"))
     valuation_id: Mapped[int | None] = mapped_column(ForeignKey("valuation_results.id", ondelete="CASCADE"))
     model_version: Mapped[str] = mapped_column(String(40))
-    base_value: Mapped[float | None] = mapped_column(Float)
+    base_value: Mapped[float | None] = mapped_column(Double)
     scenarios: Mapped[dict] = mapped_column(JSON)       # {conservative:{1:..,3:..,5:..}, base:..., optimistic:...}
     assumptions: Mapped[dict] = mapped_column(JSON)
     confidence_level: Mapped[str] = mapped_column(String(20))
@@ -415,7 +415,7 @@ class ApiUsage(Base):
     method: Mapped[str] = mapped_column(String(10))
     path: Mapped[str] = mapped_column(String(200), index=True)
     status_code: Mapped[int] = mapped_column(Integer)
-    duration_ms: Mapped[float] = mapped_column(Float)
+    duration_ms: Mapped[float] = mapped_column(Double)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
 
 
@@ -428,9 +428,9 @@ class PriceIndexPoint(Base):
     series: Mapped[str] = mapped_column(String(30))           # RBI_HPI / NHB_RESIDEX
     geography: Mapped[str] = mapped_column(String(80))        # e.g. Ahmedabad
     period: Mapped[str] = mapped_column(String(10))           # e.g. 2025Q4 (calendar quarter)
-    value: Mapped[float] = mapped_column(Float)               # index level as published
+    value: Mapped[float] = mapped_column(Double)               # index level as published
     base: Mapped[str | None] = mapped_column(String(40))      # e.g. "2017-18=100"
-    yoy_pct: Mapped[float | None] = mapped_column(Float)      # year-on-year change, as published
+    yoy_pct: Mapped[float | None] = mapped_column(Double)      # year-on-year change, as published
     source_id: Mapped[int | None] = mapped_column(ForeignKey("data_sources.id"))
     source_url: Mapped[str | None] = mapped_column(String(500))
     published_on: Mapped[date | None] = mapped_column(Date)
@@ -445,7 +445,7 @@ class GuidanceRate(Base):
     locality_id: Mapped[int] = mapped_column(ForeignKey("localities.id"), index=True)
     zone: Mapped[str] = mapped_column(String(200))            # zone / survey area as printed in the Jantri
     rate_kind: Mapped[str] = mapped_column(String(30))        # land / residential_built / commercial_built
-    rate_per_sqm: Mapped[float] = mapped_column(Float)        # ₹ per square metre, as published
+    rate_per_sqm: Mapped[float] = mapped_column(Double)        # ₹ per square metre, as published
     effective_from: Mapped[date | None] = mapped_column(Date)
     checked_on: Mapped[date] = mapped_column(Date)
     source_id: Mapped[int | None] = mapped_column(ForeignKey("data_sources.id"))
