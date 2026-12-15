@@ -26,7 +26,7 @@ Updated: 14 Dec 2026
 - [x] 2a Research: official, licensed, partnership and forbidden sources; legal and privacy points; import-tool audit (docs/09-DATA-ACQUISITION-PLAN.md)
 - [x] 2b Import-tool fixes I1–I9: licence check, price-type rules (new type reported_transaction), listing duplicates, preview + undo, locality spellings and suggestions, units and area basis, 4 new import types, personal-data block, real/synthetic separation (ANALYTICS_DATA). 10 new backend tests. Adding new localities deferred to Stage 3
 - [~] 2c Free official data: metro facts loaded (4, with links and dates; fake metro placeholders removed). RBI HPI, NHB RESIDEX, Jantri and GujRERA NOT loaded: reuse terms unconfirmed (sources recorded as pending, so imports are blocked) and the RBI/NHB sites fail a security-certificate check on this network. Templates are ready
-- [ ] 2d Draft enquiry to licensed providers (Liases Foras, PropEquity, Propstack). The founder sends it; no purchase without approval
+- [x] 2d Enquiry emails drafted (docs/10-DATA-ENQUIRY-EMAILS.md): licensed providers, plus RBI and NHB asking permission to show their index figures. The founder sends them; replies go into the comparison table there; no purchase without approval
 - [ ] 2e Broker / valuer data-sharing pilot outline (for a lawyer to review)
 
 ## ⚠️ Known issues to fix before going public
