@@ -9,8 +9,9 @@ from sqlalchemy.orm import Session
 from ..database import get_db
 from ..engines import datastore, forecast, valuation
 from ..models import (
-    ApiUsage, AuditLog, DataSource, ImportJob, Listing, Locality, ModelVersion, Plan, Property, RentalRecord,
-    Report, Subscription, Transaction, User, ValuationResult,
+    PRICE_TYPES_BY_SOURCE, USABLE_LICENCES, ApiUsage, AuditLog, DataSource, GuidanceRate, ImportJob, Infrastructure,
+    Listing, Locality, ModelVersion, Plan, PriceIndexPoint, Property, RentalRecord, Report, Subscription,
+    Transaction, User, ValuationResult,
 )
 from ..schemas import DataSourceIn, PlanPatch, UserPatch
 from ..security import audit, require_admin
@@ -45,6 +46,12 @@ def overview(db: Session = Depends(get_db)):
         "failed_imports": _count(db, ImportJob.id, ImportJob.status == "failed"),
         "api_calls_7d": _count(db, ApiUsage.id, ApiUsage.created_at >= since),
         "price_types": price_types, "verification": verif, "daily": days,
+        "listing_price_types": {pt: n for pt, n in db.execute(
+            select(Listing.price_type, func.count()).group_by(Listing.price_type))},
+        "official": {"index_points": _count(db, PriceIndexPoint.id), "guidance_rates": _count(db, GuidanceRate.id),
+                     "infrastructure_facts": _count(db, Infrastructure.id, Infrastructure.status != "placeholder"),
+                     "infrastructure_placeholders": _count(db, Infrastructure.id, Infrastructure.status == "placeholder")},
+        "analytics_data": datastore.analytics_mode(),
     }
 
 
@@ -146,31 +153,62 @@ def update_source(sid: int, body: DataSourceIn, request: Request, admin: User = 
 
 @router.get("/imports")
 def imports(db: Session = Depends(get_db)):
-    return [{"id": j.id, "filename": j.filename, "source_id": j.source_id, "status": j.status, "rows_total": j.rows_total,
-             "rows_imported": j.rows_imported, "rows_duplicate": j.rows_duplicate, "rows_invalid": j.rows_invalid,
-             "errors": j.errors, "created_at": j.created_at.isoformat()}
+    return [{"id": j.id, "kind": j.kind, "filename": j.filename, "source_id": j.source_id, "status": j.status,
+             "rows_total": j.rows_total, "rows_imported": j.rows_imported, "rows_duplicate": j.rows_duplicate,
+             "rows_invalid": j.rows_invalid, "errors": j.errors, "created_at": j.created_at.isoformat()}
             for j in db.scalars(select(ImportJob).order_by(ImportJob.created_at.desc()).limit(100))]
 
 
 @router.get("/imports/template", response_class=PlainTextResponse)
-def import_template():
-    return importer.SAMPLE_CSV
+def import_template(kind: str = "prices"):
+    if kind not in importer.TEMPLATES:
+        raise HTTPException(404, "Unknown import kind.")
+    return importer.TEMPLATES[kind]
+
+
+@router.get("/imports/rules")
+def import_rules():
+    """What each kind of file needs, so the admin screen can explain it."""
+    return {"kinds": {k: {"required": importer.REQUIRED[k], "source_types": importer.SOURCE_TYPES_FOR_KIND[k]}
+                      for k in importer.KINDS},
+            "usable_licences": USABLE_LICENCES, "price_types_by_source": PRICE_TYPES_BY_SOURCE}
 
 
 @router.post("/imports")
 async def upload(request: Request, file: UploadFile = File(...), source_id: int = Form(...),
+                 kind: str = Form("prices"), preview: bool = Form(False), loading_pct: float | None = Form(None),
                  admin: User = Depends(require_admin), db: Session = Depends(get_db)):
-    if not db.get(DataSource, source_id):
+    source = db.get(DataSource, source_id)
+    if not source:
         raise HTTPException(404, "Choose a registered data source first.")
-    if not file.filename.lower().endswith((".csv", ".xlsx", ".xls")):
+    if kind not in importer.KINDS:
+        raise HTTPException(400, f"Kind must be one of: {', '.join(importer.KINDS)}.")
+    if not file.filename or not file.filename.lower().endswith((".csv", ".xlsx", ".xls")):
         raise HTTPException(400, "Upload a .csv or .xlsx file.")
+    if loading_pct is not None and not (0 <= loading_pct <= 100):
+        raise HTTPException(400, "Loading % must be between 0 and 100.")
     content = await file.read()
     if len(content) > 10 * 1024 * 1024:
         raise HTTPException(413, "File too large (max 10 MB).")
-    job = importer.run_import(db, file.filename, content, source_id, admin.id)
-    audit(db, "admin.import", admin.id, {"job": job.id, "status": job.status, "imported": job.rows_imported}, request)
-    return {"id": job.id, "status": job.status, "rows_total": job.rows_total, "rows_imported": job.rows_imported,
-            "rows_duplicate": job.rows_duplicate, "rows_invalid": job.rows_invalid, "errors": job.errors}
+    result = importer.run_import(db, file.filename, content, source, admin.id, kind=kind, dry_run=preview,
+                                 loading_pct=loading_pct)
+    if not preview:
+        audit(db, "admin.import", admin.id, {"job": result["id"], "kind": kind, "status": result["status"],
+                                             "imported": result["rows_imported"]}, request)
+    return result
+
+
+@router.post("/imports/{jid}/undo")
+def undo(jid: int, request: Request, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    job = db.get(ImportJob, jid)
+    if not job:
+        raise HTTPException(404, "Import not found.")
+    try:
+        removed = importer.undo_import(db, job)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    audit(db, "admin.import_undo", admin.id, {"job": jid, "rows_removed": removed}, request)
+    return {"id": jid, "status": "undone", "rows_removed": removed}
 
 
 # ---- Models -----------------------------------------------------------------------------------------------

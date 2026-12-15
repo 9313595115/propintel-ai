@@ -20,6 +20,11 @@ class Settings(BaseSettings):
     anthropic_model: str = "claude-opus-5-5"
     reports_dir: str = "./data/reports"
 
+    # Which price data the analytics and the valuation model use (I9: never mix the two):
+    #   "synthetic" = the demonstration dataset only (default; real imports are stored but kept aside)
+    #   "real"      = imported real data only (switch only once there is enough licensed data, Stage 3)
+    analytics_data: str = "synthetic"
+
     # Integrity labels shown to users whenever demo data is involved.
     demo_data_notice: str = (
         "DEMONSTRATION ESTIMATE: based on synthetic sample data, not real Ahmedabad "

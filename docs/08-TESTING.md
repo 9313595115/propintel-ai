@@ -4,8 +4,8 @@ There are two sets of automatic tests. Both are free and run on your own compute
 
 | Set | What it checks | Where | How many |
 |---|---|---|---|
-| **Backend tests** (pytest) | The server: valuations, forecasts, the investment maths, plans and permissions, privacy rights, data imports | `backend/tests/` | 26 |
-| **Browser tests** (Playwright) | The website, driven like a real person in a real browser (Microsoft Edge), on a computer screen and a phone screen | `frontend/e2e/` | 38 |
+| **Backend tests** (pytest) | The server: valuations, forecasts, the investment maths, plans and permissions, privacy rights, data imports and their safety rules (`test_import.py`) | `backend/tests/` | 36 |
+| **Browser tests** (Playwright) | The website, driven like a real person in a real browser (Microsoft Edge), on a computer screen and a phone screen | `frontend/e2e/` | 39 |
 
 ## Running the backend tests
 These use their own temporary database, so they never touch the demo data.
@@ -46,6 +46,7 @@ The first run takes a few minutes, because the development server prepares each 
 - **Valuation result:** section tabs, the comparables map, the chart's table view, and save / un-save.
 - **Charts:** every chart on every page switches to a table with figures in it.
 - **Search (Ctrl+K and the search button)** finds a locality.
+- **Official data:** the locality page shows the official metro facts with links, marks placeholders "Not verified" and has the Jantri section; the localities page lists every official source and whether it can be used yet.
 - **Plans and permissions:**
   - the Free plan sees the plain-language upgrade card;
   - non-admins can't open the admin console;

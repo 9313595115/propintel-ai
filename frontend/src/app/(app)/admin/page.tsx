@@ -128,7 +128,7 @@ function Sources() {
   if (loading) return <div className="card p-5"><TableSkeleton rows={6} cols={5} /></div>;
   return (
     <div className="min-w-0 space-y-6">
-      <Notice tone="info">Register every source with its licence status before importing. Sources marked <b>pending</b> or <b>not_permitted</b> must not be used commercially. PropIntel does not scrape portals.</Notice>
+      <Notice tone="info">Register every source with its licence status before importing. Imports are refused until a source's licence is <b>public_domain</b>, <b>licensed</b>, <b>permission_granted</b> or <b>internal</b>, so record the licence only once its terms are confirmed. PropIntel does not scrape portals.</Notice>
       <Card title="Data sources" action={<Button size="sm" onClick={() => setForm({ ...EMPTY_SRC })}>Add source</Button>}>
         <ErrorBox error={error} />
         <div className="overflow-x-auto"><table className="table-base">
@@ -170,61 +170,123 @@ function Sources() {
   );
 }
 
+const KIND_INFO: Record<string, { label: string; help: string }> = {
+  prices: { label: "Property prices", help: "Sale prices and asking prices of individual properties." },
+  index: { label: "Official price index", help: "RBI HPI or NHB RESIDEX, one row per quarter, with a link to the release." },
+  guidance: { label: "Jantri (guidance) rates", help: "Government rates per zone, ₹ per sq m, with a link to GARVI. Not market prices." },
+  infrastructure: { label: "Infrastructure facts", help: "Official facts (metro, roads…) with a link and the date you checked." },
+  project: { label: "RERA projects", help: "Registered projects with a link to the GujRERA page." },
+};
+const USABLE = ["public_domain", "licensed", "permission_granted", "internal"];
+
+function ImportResult({ r, onUndo, onSave, busy }: { r: any; onUndo?: () => void; onSave?: () => void; busy?: boolean }) {
+  const title = r.refused ? "File refused" : r.preview ? "Preview: nothing saved yet" : `Import #${r.id}: ${r.status}`;
+  return (
+    <Card title={title} subtitle={r.preview && !r.refused ? "Every check has run. Save to add these rows, or fix the file and preview again." : undefined}>
+      {r.refused ? <div role="alert" className="text-sm text-bad-600">{r.refused}</div> : (<>
+        <div className="grid grid-cols-2 gap-3 text-sm">
+          <Stat label="Rows" value={r.rows_total} /><Stat label={r.preview ? "Would add" : "Added"} value={r.rows_imported} tone="good" />
+          <Stat label="Duplicates skipped" value={r.rows_duplicate} /><Stat label="Rejected" value={r.rows_invalid} tone={r.rows_invalid ? "bad" : undefined} />
+        </div>
+        {r.errors?.length > 0 && <ul className="mt-3 max-h-48 space-y-1 overflow-auto text-xs text-bad-600">{r.errors.map((e: any, i: number) => <li key={i}>{e.row ? `Row ${e.row}: ` : ""}{e.error}</li>)}</ul>}
+        {r.sample?.length > 0 && (
+          <div className="mt-3">
+            <div className="label mb-1">First rows {r.preview ? "that would be added" : "added"}</div>
+            <div className="max-h-48 overflow-auto rounded-lg border border-line"><table className="table-base text-xs">
+              <thead><tr>{Object.keys(r.sample[0]).map((k) => <th key={k} className="whitespace-nowrap">{k.replace(/_/g, " ")}</th>)}</tr></thead>
+              <tbody>{r.sample.map((row: any, i: number) => <tr key={i}>{Object.values(row).map((v: any, j) => <td key={j} className="whitespace-nowrap">{String(v ?? "–")}</td>)}</tr>)}</tbody>
+            </table></div>
+          </div>
+        )}
+        <div className="mt-4 flex flex-wrap gap-2">
+          {r.preview && r.rows_imported > 0 && onSave && <Button loading={busy} onClick={onSave}><Upload className="h-4 w-4" /> Save {r.rows_imported} {r.rows_imported === 1 ? "row" : "rows"}</Button>}
+          {!r.preview && ["completed", "partial"].includes(r.status) && onUndo && <Button variant="secondary" loading={busy} onClick={onUndo}>Undo this import</Button>}
+        </div>
+      </>)}
+    </Card>
+  );
+}
+
 function Imports() {
   const { data, loading, reload } = useFetch<any[]>("/api/admin/imports");
   const { data: sources } = useFetch<any[]>("/api/admin/data-sources");
+  const { data: rules } = useFetch<any>("/api/admin/imports/rules");
   const [sid, setSid] = useState("");
+  const [kind, setKind] = useState("prices");
+  const [loadingPct, setLoadingPct] = useState("");
   const [result, setResult] = useState<any>(null);
   const [err, setErr] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
-  const upload = async () => {
+  const source = sources?.find((s) => String(s.id) === sid);
+  const allowedTypes: string[] = rules?.kinds?.[kind]?.source_types ?? [];
+  const sourceProblem = !source ? "" : !USABLE.includes(source.licence_status)
+    ? `This source's licence is "${source.licence_status}", so its data can't be imported yet. Record the licence first (Data sources tab).`
+    : !allowedTypes.includes(source.source_type) ? `A ${source.source_type} source can't supply ${KIND_INFO[kind].label.toLowerCase()}.` : "";
+
+  const send = async (preview: boolean) => {
     const f = fileRef.current?.files?.[0];
     if (!f || !sid) { setErr("Choose a data source and a file."); return; }
-    setBusy(true); setErr(""); setResult(null);
-    const fd = new FormData(); fd.append("file", f); fd.append("source_id", sid);
-    try { setResult(await api("/api/admin/imports", { form: fd })); reload(); } catch (e) { setErr((e as Error).message); }
-    setBusy(false);
+    setBusy(preview ? "preview" : "save"); setErr("");
+    const fd = new FormData();
+    fd.append("file", f); fd.append("source_id", sid); fd.append("kind", kind); fd.append("preview", String(preview));
+    if (loadingPct) fd.append("loading_pct", loadingPct);
+    try { setResult(await api("/api/admin/imports", { form: fd })); if (!preview) reload(); } catch (e) { setErr((e as Error).message); }
+    setBusy("");
+  };
+  const undo = async (id: number) => {
+    if (!window.confirm(`Undo import #${id}? Every row it added will be removed. The import record stays in the history.`)) return;
+    setBusy("undo"); setErr("");
+    try {
+      const r = await api<any>(`/api/admin/imports/${id}/undo`, { method: "POST" });
+      setResult(null); reload(); setErr(""); window.alert(`Import #${id} undone: ${r.rows_removed} ${r.rows_removed === 1 ? "row" : "rows"} removed.`);
+    } catch (e) { setErr((e as Error).message); }
+    setBusy("");
   };
   const template = async () => {
-    const r = await fetch(`${API_URL}/api/admin/imports/template`, { headers: { Authorization: `Bearer ${getToken()}` } });
+    const r = await fetch(`${API_URL}/api/admin/imports/template?kind=${kind}`, { headers: { Authorization: `Bearer ${getToken()}` } });
     const url = URL.createObjectURL(new Blob([await r.text()], { type: "text/csv" }));
-    Object.assign(document.createElement("a"), { href: url, download: "propintel_import_template.csv" }).click();
+    Object.assign(document.createElement("a"), { href: url, download: `propintel_${kind}_template.csv` }).click();
   };
   return (
-    <div className="grid gap-6 lg:grid-cols-[360px_1fr]">
+    <div className="grid gap-6 lg:grid-cols-[380px_1fr]">
       <div className="min-w-0 space-y-4">
-        <Card title="Import CSV / Excel" subtitle="Rows are validated, deduplicated and labelled with their price type. Existing history is never overwritten.">
+        <Card title="Import CSV / Excel" subtitle="Preview first: every row is checked and nothing is saved until you confirm. Any import can be undone.">
           <div className="space-y-3">
-            <Field label="Data source"><select className="input" value={sid} onChange={(e) => setSid(e.target.value)}>
-              <option value="">Select a registered source…</option>
-              {sources?.map((s) => <option key={s.id} value={s.id}>{s.name} ({s.licence_status})</option>)}</select></Field>
-            <Field label="File (.csv or .xlsx, max 10 MB)"><input ref={fileRef} type="file" accept=".csv,.xlsx,.xls" className="input" /></Field>
+            <Field label="What are you importing?" hint={KIND_INFO[kind].help}>
+              <select className="input" value={kind} onChange={(e) => { setKind(e.target.value); setResult(null); }}>
+                {Object.entries(KIND_INFO).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select></Field>
+            <Field label="Data source" hint={allowedTypes.length ? `Allowed source types: ${allowedTypes.join(", ")}` : undefined}>
+              <select className="input" value={sid} onChange={(e) => { setSid(e.target.value); setResult(null); }}>
+                <option value="">Select a registered source…</option>
+                {sources?.map((s) => <option key={s.id} value={s.id}>{s.name} ({s.source_type}, {s.licence_status.replace(/_/g, " ")})</option>)}</select></Field>
+            {sourceProblem && <Notice>{sourceProblem}</Notice>}
+            <Field label="File (.csv or .xlsx, max 10 MB)"><input ref={fileRef} type="file" accept=".csv,.xlsx,.xls" className="input" onChange={() => setResult(null)} /></Field>
+            {kind === "prices" && (
+              <Field label="Loading % (only if areas are built-up or super built-up)" hint="Used to estimate carpet area: 30 means super built-up = carpet × 1.30. Leave empty for carpet areas.">
+                <input className="input" inputMode="decimal" value={loadingPct} onChange={(e) => setLoadingPct(e.target.value.replace(/[^\d.]/g, ""))} placeholder="e.g. 30" /></Field>
+            )}
             <ErrorBox error={err} />
-            <div className="flex gap-2"><Button loading={busy} onClick={upload}><Upload className="h-4 w-4" /> Import</Button>
-              <Button variant="ghost" onClick={template}><Download className="h-4 w-4" /> Template</Button></div>
+            <div className="flex flex-wrap gap-2">
+              <Button loading={busy === "preview"} onClick={() => send(true)} disabled={!!sourceProblem}>Preview</Button>
+              <Button variant="ghost" onClick={template}><Download className="h-4 w-4" /> Template</Button>
+            </div>
+            <p className="text-xs text-ink-500">Files with personal data (buyer or seller names, phone, email, PAN, Aadhaar) are refused. PropIntel never stores them.</p>
           </div>
         </Card>
-        {result && (
-          <Card title={`Import #${result.id}: ${result.status}`}>
-            <div className="grid grid-cols-2 gap-3 text-sm">
-              <Stat label="Rows" value={result.rows_total} /><Stat label="Imported" value={result.rows_imported} tone="good" />
-              <Stat label="Duplicates" value={result.rows_duplicate} /><Stat label="Invalid" value={result.rows_invalid} tone={result.rows_invalid ? "bad" : undefined} />
-            </div>
-            {result.errors?.length > 0 && <ul className="mt-3 max-h-48 space-y-1 overflow-auto text-xs text-bad-600">{result.errors.map((e: any, i: number) => <li key={i}>Row {e.row}: {e.error}</li>)}</ul>}
-          </Card>
-        )}
+        {result && <ImportResult r={result} busy={!!busy} onSave={() => send(false)} onUndo={() => undo(result.id)} />}
       </div>
       <Card title="Import history">
-        {loading ? <TableSkeleton rows={4} cols={6} /> : !data?.length ? <EmptyState icon={Upload} title="No imports yet" body="Upload a CSV or Excel file tied to a registered data source." /> : (
+        {loading ? <TableSkeleton rows={4} cols={6} /> : !data?.length ? <EmptyState icon={Upload} title="No imports yet" body="Preview a CSV or Excel file tied to a registered data source." /> : (
           <div className="overflow-x-auto"><table className="table-base">
-            <thead><tr><th>#</th><th>File</th><th>Status</th><th className="text-right">Rows</th><th className="text-right">Imported</th><th className="text-right">Dupes</th><th className="text-right">Invalid</th><th>When</th></tr></thead>
+            <thead><tr><th>#</th><th>What</th><th>File</th><th>Status</th><th className="text-right">Added</th><th className="text-right">Dupes</th><th className="text-right">Rejected</th><th>When</th><th /></tr></thead>
             <tbody>{data.map((j) => (
-              <tr key={j.id}><td>{j.id}</td><td>{j.filename}</td>
-                <td><Badge tone={j.status === "completed" ? "good" : j.status === "failed" ? "bad" : "warn"}>{j.status}</Badge></td>
-                <td className="num text-right">{j.rows_total}</td><td className="num text-right">{j.rows_imported}</td>
+              <tr key={j.id}><td>{j.id}</td><td className="whitespace-nowrap text-xs">{KIND_INFO[j.kind]?.label ?? j.kind}</td><td className="max-w-[160px] truncate" title={j.filename}>{j.filename}</td>
+                <td><Badge tone={j.status === "completed" ? "good" : j.status === "failed" ? "bad" : j.status === "undone" ? "neutral" : "warn"}>{j.status}</Badge></td>
+                <td className="num text-right">{j.rows_imported}</td>
                 <td className="num text-right">{j.rows_duplicate}</td><td className="num text-right">{j.rows_invalid}</td>
-                <td className="text-xs">{dateFmt(j.created_at)}</td></tr>))}</tbody>
+                <td className="whitespace-nowrap text-xs">{dateFmt(j.created_at)}</td>
+                <td>{["completed", "partial"].includes(j.status) && <button className="text-xs text-brand-700 hover:underline" onClick={() => undo(j.id)}>Undo</button>}</td></tr>))}</tbody>
           </table></div>
         )}
       </Card>

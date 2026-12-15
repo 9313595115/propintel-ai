@@ -17,7 +17,8 @@ from ..database import get_db
 from ..engines import datastore, explainer, forecast, investment
 from ..engines import valuation as valuation_engine
 from ..models import (
-    CONDITIONS, FURNISHING, PROPERTY_TYPES, ForecastResult, Infrastructure, Locality, Plan, Project,
+    CONDITIONS, FURNISHING, PROPERTY_TYPES, USABLE_LICENCES, DataSource, ForecastResult, GuidanceRate, Infrastructure,
+    Locality, Plan, PriceIndexPoint, Project,
     ModelVersion, PropertyComparison, Report, SavedProperty, Subscription, User, ValuationResult,
 )
 from ..schemas import ChatIn, CompareIn, ForecastIn, PropertyIn, SaveIn, SubscribeIn
@@ -139,7 +140,9 @@ def list_valuations(user: User = Depends(get_current_user), db: Session = Depend
 def get_valuation(vid: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     v = get_owned(db, user, vid)
     saved = db.scalar(select(SavedProperty.id).where(SavedProperty.user_id == user.id, SavedProperty.valuation_id == vid))
-    return {"id": v.id, "created_at": v.created_at.isoformat(), "saved": bool(saved), **v.result}
+    loc_id = v.result.get("property", {}).get("locality_id")
+    return {"id": v.id, "created_at": v.created_at.isoformat(), "saved": bool(saved), **v.result,
+            "guidance_rates": _guidance(db, loc_id) if loc_id else []}
 
 
 # ---- Forecasts ---------------------------------------------------------------------------------
@@ -290,14 +293,58 @@ def locality_detail(lid: int, db: Session = Depends(get_db)):
         "by_type": [{**r, "median_psf": round(r["median_psf"])} for r in by_type],
         "by_bhk": [{"bhk": int(r["bhk"]), "median_psf": round(r["median_psf"]), "median_price": round(r["median_price"], -3),
                     "count": int(r["count"])} for r in by_bhk],
-        "infrastructure": [{"name": i.name, "category": i.category, "status": i.status, "distance_km": i.distance_km,
-                            "lat": i.latitude, "lon": i.longitude, "data_label": i.data_label}
-                           for i in db.scalars(select(Infrastructure).where(Infrastructure.locality_id == lid))],
+        "infrastructure": [_infra_out(i) for i in db.scalars(
+            select(Infrastructure).where(Infrastructure.locality_id == lid).order_by(Infrastructure.status != "placeholder"))],
+        "city_infrastructure": _city_infra(db),
+        "guidance_rates": _guidance(db, lid),
         "projects": [{"name": p.name, "developer": p.developer.name if p.developer else None, "launch_year": p.launch_year,
-                      "units": p.total_units, "lat": p.latitude, "lon": p.longitude, "amenities": p.amenities}
+                      "units": p.total_units, "lat": p.latitude, "lon": p.longitude, "amenities": p.amenities,
+                      "rera_id": p.rera_id, "is_synthetic": p.is_synthetic, "source_url": p.source_url}
                      for p in db.scalars(select(Project).where(Project.locality_id == lid))],
         "forecast": {k: fc[k] for k in ("scenarios", "path", "drivers", "confidence_level", "limitations", "backtest",
                                         "historical_cagr_pct", "annual_volatility_pct")},
+    }
+
+
+# ---- Official reference data (Stage 2) ----------------------------------------------------------------
+def _infra_out(i: Infrastructure) -> dict:
+    return {"name": i.name, "category": i.category, "status": i.status, "details": i.details,
+            "distance_km": i.distance_km, "lat": i.latitude, "lon": i.longitude, "data_label": i.data_label,
+            "source_url": i.source_url, "as_of": i.as_of.isoformat() if i.as_of else None,
+            "official": i.status != "placeholder"}
+
+
+def _city_infra(db: Session) -> list[dict]:
+    return [_infra_out(i) for i in db.scalars(
+        select(Infrastructure).where(Infrastructure.locality_id.is_(None)).order_by(Infrastructure.category, Infrastructure.id))]
+
+
+def _guidance(db: Session, lid: int) -> list[dict]:
+    """Jantri rates entered for this locality. Government guidance for stamp duty, NOT market value."""
+    return [{"zone": g.zone, "rate_kind": g.rate_kind, "rate_per_sqm": g.rate_per_sqm,
+             "rate_per_sqft": round(g.rate_per_sqm / 10.7639), "effective_from": g.effective_from.isoformat() if g.effective_from else None,
+             "checked_on": g.checked_on.isoformat(), "source_url": g.source_url}
+            for g in db.scalars(select(GuidanceRate).where(GuidanceRate.locality_id == lid)
+                                .order_by(GuidanceRate.rate_kind, GuidanceRate.zone))]
+
+
+@router.get("/official")
+def official(db: Session = Depends(get_db)):
+    """Official reference data and the status of each official source (public)."""
+    series: dict[str, list] = {}
+    for pt in db.scalars(select(PriceIndexPoint).order_by(PriceIndexPoint.series, PriceIndexPoint.period)):
+        series.setdefault(f"{pt.series}|{pt.geography}", []).append(
+            {"period": pt.period, "value": pt.value, "yoy_pct": pt.yoy_pct, "base": pt.base,
+             "source_url": pt.source_url, "published_on": pt.published_on.isoformat() if pt.published_on else None})
+    sources = [{"name": s.name, "url": s.url, "licence_status": s.licence_status, "notes": s.notes,
+                "usable": s.licence_status in USABLE_LICENCES}
+               for s in db.scalars(select(DataSource).where(DataSource.source_type == "government").order_by(DataSource.name))]
+    return {
+        "index_series": [{"series": k.split("|")[0], "geography": k.split("|")[1], "points": v} for k, v in series.items()],
+        "city_infrastructure": _city_infra(db),
+        "guidance_localities": sorted({g.locality_id for g in db.scalars(select(GuidanceRate))}),
+        "sources": sources,
+        "analytics_data": datastore.analytics_mode(),
     }
 
 

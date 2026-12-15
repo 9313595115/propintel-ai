@@ -90,6 +90,29 @@ I checked the current import tool (Admin → Imports). It validates rows well (u
 | I8 | **Doesn't block personal data** | Automatically reject columns like buyer/seller name, phone, PAN or Aadhaar |
 | I9 | **Real and synthetic data would mix** in the model and charts | Keep them separate: the model and charts can exclude synthetic data, and labels show the mix |
 
+## 6. Progress (15 December 2026)
+
+**Import-tool fixes I1–I9: done**, with 10 automated tests (`backend/tests/test_import.py`).
+- **I1 Licence check.** Imports are refused unless the source's licence is public domain, licensed, permission granted or internal. On screen, the Preview button is disabled and the reason is shown.
+- **I2 Price-type rules.** For example, a partner can supply "reported sale" but not "verified sale", and a listing row can never be labelled as a sale. A new price type, *reported_transaction*, covers sale prices that brokers or valuers report but no registry has verified.
+- **I3 Duplicates.** Listing duplicates are now caught across files too.
+- **I4 Preview and undo.** Preview runs every check and saves nothing. Any saved import can be undone from the history.
+- **I5 Locality names.** Loose matching ("S.G. Highway", "Bopal (South)"), known alternative spellings, and "Did you mean …?" suggestions. *Adding new localities is deferred to Stage 3:* a new locality also changes the valuation model, so it should wait until real data for it exists.
+- **I6 Units and area basis.** Areas in sq ft, sq m or sq yd, and on a carpet, built-up or super built-up basis. For built-up or super built-up areas the admin must enter the loading %; it is never guessed.
+- **I7 New import types.** Official price index, Jantri rates, infrastructure facts and RERA projects. Each official fact must carry a link and a date.
+- **I8 Personal data.** Files with buyer/seller names, phone numbers, emails, PAN or Aadhaar are refused.
+- **I9 Separation.** Analytics and the model use either synthetic or real data, never both (setting `ANALYTICS_DATA`, default "synthetic"). Real imports are stored but kept out of the demo.
+
+**Free official data:**
+- **Metro facts: loaded.** Four city-wide facts (Blue and Red lines, Phase 2 completed in January 2026, Phase 2A approved but not built), each with its link and the date checked. They went in through the new import tool (`backend/data/official/`). The made-up "nearest metro 1.2 km" placeholders and the fake map positions of placeholders are gone.
+- **RBI HPI and NHB RESIDEX: not loaded.** Two blockers:
+  1. *Reuse terms aren't confirmed.* RBI's older data site allows reproduction with credit, but its current site says "All Rights Reserved". Nothing was found for NHB. Both sources are therefore recorded as "pending", and the import tool refuses them.
+  2. *The figures couldn't be fetched.* This computer's network rejected the security certificates of rbi.org.in and nhb.org.in.
+
+  The app is ready for both: once the terms are confirmed, the quarterly figures can be typed into the "index" template and imported in a minute.
+- **Jantri: not loaded.** The terms are unconfirmed, and the GARVI portal is an interactive search that can't be read automatically. The locality and result pages say "not entered yet", and the "guidance" template is ready.
+- **GujRERA projects: not loaded.** There is no bulk download, and the reuse terms are unconfirmed. The "project" template is ready.
+
 ## Sources
 - RBI House Price Index: [Q4 2024-25 release](https://website.rbi.org.in/web/rbi/-/press-releases/all-india-house-price-index-hpi-for-q4-2024-25), [Q4 2023-24 release](https://website.rbi.org.in/web/rbi/-/press-releases/all-india-house-price-index-hpi-for-q4-2023-24)
 - NHB RESIDEX: [Dec 2025 release](https://www.nhb.org.in/wp-content/uploads/2026/03/National-Press-Release-RESIDEX-Dec25-DV002.pdf), [Sep 2025 release](https://www.nhb.org.in/wp-content/uploads/2025/12/National-Press-Release-RESIDEX-Sep-25.pdf), [About RESIDEX](https://www.nhb.org.in/about-residex/)
@@ -100,6 +123,8 @@ I checked the current import tool (Admin → Imports). It validates rows well (u
 - OpenStreetMap: [Licence and legal FAQ](https://osmfoundation.org/wiki/Licence_and_Legal_FAQ), [Attribution guidelines](https://osmfoundation.org/wiki/Attribution)
 - Metro: [Cabinet approves Phase 2A (PM India)](https://www.pmindia.gov.in/en/news_updates/cabinet-approves-ahmedabad-metro-rail-project-phase-2a-koteshwar-road-to-airport-corridor/), [Business Today, June 2026](https://businesstoday.in/india/story/ahmedabad-metro-gets-airport-link-cabinet-approves-5-new-stations-all-you-need-to-know-536079-2026-06-10), [Ahmedabad Metro (Wikipedia)](https://en.wikipedia.com/wiki/Ahmedabad_Metro)
 - Town planning: [AUDA TP schemes](https://auda.org.in/TPScheme.aspx)
+- RBI reuse terms: [older DBIE disclaimer](https://dbieold.rbi.org.in/DBIE/doc/disclaimer.html), [current RBI disclaimer](https://rbi.org.in/Scripts/Disclaimer.aspx)
+- Metro station list: [Wikipedia, List of Ahmedabad Metro stations](https://en.wikipedia.org/wiki/List_of_Ahmedabad_Metro_stations)
 - Providers: [Liases Foras vs PropEquity (CB Insights)](https://www.cbinsights.com/compare/liases-foras-vs-propequity), [CREDAI report citing Liases Foras](https://www.credai.org/knowledge-center/credai-reports/reports/42.pdf), [Informist on pricing-data proptechs](https://www.informistmedia.com/trend-with-pricing-insights-proptech-firms-shake-up-realty-sector/), [Square Yards transaction data](https://onlinemarketplaces.com/articles/squareyards-brings-industry-first-transaction-data-to-its-listings), [Square Yards Ahmedabad rates](https://www.squareyards.com/property-rates-in-ahmedabad)
 - Portals and scraping: [Example third-party 99acres scraper listing](https://apify.com/thirdwatch/acres99-scraper.md) (shows that responsibility sits with the user)
 - Rental yields: [Outlook Money on the MagicBricks report](https://www.outlookmoney.com/invest/ahmedabad-bengaluru-pune-lead-as-rental-yields-surge-across-indian-cities), [Global Property Guide](https://www.globalpropertyguide.com/asia/india/rental-yields)

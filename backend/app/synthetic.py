@@ -219,20 +219,16 @@ def generate(n_transactions: int = 1500, n_listings: int = 320, n_rentals: int =
         rent = value * y / 12 * RENT_FURN[p["furnishing"]] / FURN_MULT[p["furnishing"]]
         rentals.append({"property": p, "date": d, "rent": float(round(rent, -2))})
 
-    # -- infrastructure: explicit placeholders, NOT real project claims
+    # -- infrastructure: explicit placeholders, NOT real project claims.
+    # No made-up distances or map positions (Stage 2): a placeholder only says what still needs verifying.
+    # Metro is no longer a placeholder: official metro facts are imported from data/official/.
     infra = []
-    cats = [("metro", "Nearest metro station"), ("highway", "Major arterial road access"),
-            ("school", "School"), ("school", "School"), ("hospital", "Hospital"),
-            ("employment", "Office / employment cluster"), ("retail", "Retail / mall")]
+    cats = [("highway", "Major arterial road access"), ("school", "Schools"), ("hospital", "Hospitals"),
+            ("employment", "Office / employment clusters"), ("retail", "Retail / malls")]
     for spec in LOCALITIES:
         for cat, label in cats:
-            infra.append({
-                "locality": spec.slug, "category": cat,
-                "name": f"{label} (placeholder: verify with official source)",
-                "status": "placeholder",
-                "distance_km": round(float(rng.uniform(0.3, 4.5)), 1),
-                "lat": spec.lat + rng.normal(0, 0.01), "lon": spec.lon + rng.normal(0, 0.01),
-            })
+            infra.append({"locality": spec.slug, "category": cat,
+                          "name": f"{label} (placeholder: verify with official source)", "status": "placeholder"})
 
     return {"localities": LOCALITIES, "projects": projects, "developers": DEVELOPERS,
             "transactions": sold, "listings": listings, "rentals": rentals, "infrastructure": infra}

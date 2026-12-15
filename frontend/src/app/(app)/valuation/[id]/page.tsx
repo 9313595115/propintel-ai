@@ -237,6 +237,10 @@ export default function ValuationResult() {
               </tbody>
             </table>
             <p className="mt-3 text-xs text-ink-500">Locality median (12 m, same type): {v.locality.median_psf_12m ? `₹${num(v.locality.median_psf_12m)}/sq ft from ${v.locality.sales_12m} synthetic sales` : "n/a"}. <Link href="/methodology" className="link">Methodology →</Link></p>
+            <p className="mt-2 text-xs text-ink-500">Government guidance rate (Jantri, for stamp duty, not market value):{" "}
+              {v.guidance_rates?.length
+                ? v.guidance_rates.map((g: any, k: number) => <span key={k}>{k > 0 && "; "}{g.zone}: ₹{num(g.rate_per_sqm)}/sq m (≈ ₹{num(g.rate_per_sqft)}/sq ft, <a className="link" href={g.source_url} target="_blank" rel="noopener noreferrer">checked {g.checked_on}</a>)</span>)
+                : "not entered for this locality yet."}</p>
           </Card>
         </div>
       </Section>

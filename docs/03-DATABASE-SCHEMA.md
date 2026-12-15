@@ -48,3 +48,11 @@ carry a unique `dedupe_hash` (locality, date, area, price, floor, project), so r
 ## Deletion (DPDP)
 `DELETE /api/auth/me` removes the user, their properties, valuations, saved items, comparisons, reports and
 subscriptions. Audit rows keep only the numeric user id.
+
+## Stage 2 additions (migration 2e1f6af27561)
+- **price_index_points**: one quarter of an official city index (series RBI_HPI / NHB_RESIDEX, geography, period such as 2025Q4, value, base, yoy_pct, source_url, published_on). Unique per series, geography and period; revisions are never overwritten silently.
+- **guidance_rates**: Jantri rates per zone in a locality (rate_kind, rate_per_sqm, effective_from, checked_on, source_url). Used for stamp duty, not market value.
+- **New price type** `reported_transaction`: an actual sale price reported by a partner but not verified by a registry.
+- **import_job_id** on properties, projects, infrastructure, index points and guidance rates, so an import can be undone. **import_jobs.kind** records the type of file (prices / index / guidance / infrastructure / project).
+- **listings.dedupe_hash** (duplicate check across files), **localities.aliases** (accepted spellings), and **infrastructure** gains details, source_url, as_of and an optional locality (empty means city-wide).
+- Rules: `USABLE_LICENCES` and `PRICE_TYPES_BY_SOURCE` in `models.py`.

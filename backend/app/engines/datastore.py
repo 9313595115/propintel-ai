@@ -34,8 +34,24 @@ def _prop_dict(p: Property) -> dict:
     return {c: getattr(p, c) for c in PROP_COLS} | {"property_id": p.id}
 
 
+def analytics_mode() -> str:
+    """'synthetic' or 'real': which price data feeds analytics and the model (see config.analytics_data)."""
+    from ..config import get_settings
+    mode = get_settings().analytics_data.strip().lower()
+    return mode if mode in ("synthetic", "real") else "synthetic"
+
+
+def _keep(df: pd.DataFrame, mode: str) -> pd.DataFrame:
+    """Real and synthetic data are never mixed in one analysis."""
+    if df.empty or "price_type" not in df:
+        return df
+    mask = df["price_type"] == "synthetic_demo"
+    return df[mask if mode == "synthetic" else ~mask].reset_index(drop=True)
+
+
 def load(db: Session, force: bool = False) -> dict:
-    """Return {'txn','listings','rentals','localities'} DataFrames (cached)."""
+    """Return {'txn','listings','rentals','localities'} DataFrames (cached).
+    Only one kind of data is returned, synthetic OR real, never both (see analytics_mode)."""
     global _cache
     with _lock:
         if _cache is not None and not force:
@@ -62,6 +78,8 @@ def load(db: Session, force: bool = False) -> dict:
             {"locality_id": l.id, "name": l.name, "slug": l.slug, "lat": l.latitude, "lon": l.longitude}
             for l in db.scalars(select(Locality))
         ])
+        mode = analytics_mode()
+        txn, listings, rentals = _keep(txn, mode), _keep(listings, mode), _keep(rentals, mode)
         for df in (txn, listings, rentals):
             if not df.empty:
                 df["date"] = pd.to_datetime(df["date"])

@@ -18,6 +18,7 @@ test.describe("Signed-in pages (investor demo)", () => {
   }
 
   test("no internal link leads to a missing page", async ({ page }) => {
+    test.setTimeout(240_000);   // visits ~18 pages and every link on them
     const seen = new Set<string>();
     for (const path of [...APP_PAGES, ...PUBLIC_PAGES.filter((p) => p !== "/login" && p !== "/register")]) {
       await page.goto(path);
@@ -80,6 +81,17 @@ test.describe("Signed-in pages (investor demo)", () => {
         await expect(groups.nth(i).locator("xpath=../following-sibling::*[1]").locator("tbody tr").first()).toBeVisible();
       }
     }
+  });
+
+  test("official facts are shown with links, placeholders are marked", async ({ page }) => {
+    await page.goto("/localities/1");
+    await expect(page.getByText("Approved, not built")).toBeVisible();
+    await expect(page.getByText(/Phase 2A: Koteshwar Road to Airport/)).toBeVisible();
+    await expect(page.getByText("Not verified").first()).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Government guidance rates (Jantri)" })).toBeVisible();
+    await page.goto("/localities");
+    await expect(page.getByText("Official sources")).toBeVisible();
+    await expect(page.getByText(/reuse terms still to be confirmed/).first()).toBeVisible();
   });
 
   test("command palette finds a locality", async ({ page }) => {

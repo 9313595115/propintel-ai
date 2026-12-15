@@ -1,14 +1,16 @@
 "use client";
 import { useParams } from "next/navigation";
+import { ExternalLink } from "lucide-react";
 import { HistoryChart, ScenarioChart } from "@/components/charts";
 import { Map } from "@/components/Map";
 import { Badge, Card, ErrorBox, LinkButton, Notice, PageHeader, Stat, SyntheticBadge } from "@/components/ui";
 import { PageSkeleton } from "@/components/Skeletons";
 import { SERIES } from "@/lib/chartColors";
-import { inr, num, pct } from "@/lib/format";
+import { dateFmt, inr, num, pct } from "@/lib/format";
 import { useFetch } from "@/lib/useFetch";
 
-const CAT: Record<string, string> = { metro: "Metro", highway: "Road access", school: "School", hospital: "Hospital", employment: "Employment", retail: "Retail" };
+const CAT: Record<string, string> = { metro: "Metro", highway: "Road access", school: "Schools", hospital: "Hospitals", employment: "Employment", retail: "Retail" };
+const STATUS: Record<string, string> = { operational: "Open", under_construction: "Under construction", approved: "Approved, not built", proposed: "Proposed" };
 
 export default function LocalityDetail() {
   const { id } = useParams<{ id: string }>();
@@ -65,21 +67,55 @@ export default function LocalityDetail() {
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_1.2fr]">
-        <Card title="Nearby infrastructure" subtitle="Placeholders: to be replaced with verified AMC / AUDA / GMRC data">
-          <ul className="divide-y divide-line">
-            {l.infrastructure.map((i: any, k: number) => (
-              <li key={k} className="flex items-center justify-between py-2.5 text-sm">
-                <div><Badge tone="neutral" className="mr-2">{CAT[i.category] || i.category}</Badge><span className="text-ink-700">{i.name}</span></div>
-                <span className="num whitespace-nowrap text-ink-500">{i.distance_km} km</span>
-              </li>))}
-          </ul>
-        </Card>
-        <Card title="Map: projects & infrastructure">
-          <Map center={[l.lat, l.lon]} zoom={13} height={320} points={[
-            ...l.projects.map((p: any) => ({ lat: p.lat, lon: p.lon, label: p.name, detail: `${p.developer} · launched ${p.launch_year}`, color: SERIES[0] })),
-            ...l.infrastructure.map((i: any) => ({ lat: i.lat, lon: i.lon, label: `${CAT[i.category]} (placeholder)`, color: SERIES[1], radius: 6 })),
-          ]} />
-          <p className="mt-2 text-xs text-ink-500"><span style={{ color: SERIES[0] }}>●</span> synthetic projects · <span style={{ color: SERIES[1] }}>●</span> infrastructure placeholders</p>
+        <div className="min-w-0 space-y-6">
+          <Card title="Infrastructure" subtitle="Official facts carry a link and the date they were checked. Everything else is a placeholder.">
+            {l.city_infrastructure?.length > 0 && (
+              <>
+                <div className="label mb-2">Ahmedabad Metro (city-wide, official)</div>
+                <ul className="mb-4 space-y-3">
+                  {l.city_infrastructure.map((i: any, k: number) => (
+                    <li key={k} className="text-sm">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Badge tone={i.status === "operational" ? "good" : "brand"}>{STATUS[i.status] || i.status}</Badge>
+                        <span className="font-medium text-ink-900">{i.name}</span>
+                      </div>
+                      {i.details && <p className="mt-1 text-[13px] leading-relaxed text-ink-700">{i.details}</p>}
+                      <p className="mt-0.5 text-xs text-ink-500">Checked {i.as_of ? dateFmt(i.as_of) : "–"} · <a className="link" href={i.source_url} target="_blank" rel="noopener noreferrer">Source <ExternalLink className="inline h-3 w-3" /></a></p>
+                    </li>))}
+                </ul>
+              </>
+            )}
+            <div className="label mb-2">In this locality</div>
+            <ul className="divide-y divide-line">
+              {l.infrastructure.map((i: any, k: number) => (
+                <li key={k} className="flex items-center justify-between gap-3 py-2.5 text-sm">
+                  <div className="min-w-0"><Badge tone="neutral" className="mr-2">{CAT[i.category] || i.category}</Badge><span className="text-ink-700">{i.name}</span></div>
+                  {i.official
+                    ? <a className="link shrink-0 text-xs" href={i.source_url} target="_blank" rel="noopener noreferrer">Source</a>
+                    : <Badge tone="warn" className="shrink-0">Not verified</Badge>}
+                </li>))}
+            </ul>
+          </Card>
+          <Card title="Government guidance rates (Jantri)" subtitle="Used for stamp duty. Not a market price.">
+            {l.guidance_rates?.length ? (
+              <div className="-mx-5 -mb-5 overflow-x-auto border-t border-line"><table className="table-base">
+                <thead><tr><th>Zone</th><th>Rate for</th><th className="text-right">₹ / sq m</th><th className="text-right">≈ ₹ / sq ft</th><th>Checked</th></tr></thead>
+                <tbody>{l.guidance_rates.map((g: any, k: number) => (
+                  <tr key={k}><td className="max-w-[200px]">{g.zone}</td><td className="text-xs">{g.rate_kind.replace(/_/g, " ")}</td>
+                    <td className="num text-right">{num(g.rate_per_sqm)}</td><td className="num text-right">{num(g.rate_per_sqft)}</td>
+                    <td className="whitespace-nowrap text-xs"><a className="link" href={g.source_url} target="_blank" rel="noopener noreferrer">{dateFmt(g.checked_on)}</a></td></tr>))}
+                </tbody></table></div>
+            ) : (
+              <p className="text-sm leading-relaxed text-ink-500">Not entered yet. Jantri rates come from the GARVI portal, and their reuse terms
+                still need confirming. Once confirmed, an admin can add them with the &ldquo;Jantri&rdquo; import, each with its link and date.</p>
+            )}
+          </Card>
+        </div>
+        <Card title="Map: projects">
+          <Map center={[l.lat, l.lon]} zoom={13} height={320} points={
+            l.projects.filter((p: any) => p.lat && p.lon).map((p: any) => ({ lat: p.lat, lon: p.lon, label: p.name,
+              detail: `${p.developer ?? "Developer not recorded"}${p.launch_year ? ` · launched ${p.launch_year}` : ""}${p.is_synthetic ? " (synthetic)" : ""}`, color: SERIES[0] }))} />
+          <p className="mt-2 text-xs text-ink-500"><span style={{ color: SERIES[0] }}>●</span> {l.projects.every((p: any) => p.is_synthetic) ? "synthetic demo projects" : "projects"} · placeholder infrastructure has no map position, so none is shown</p>
         </Card>
       </div>
 

@@ -30,6 +30,7 @@ PRICE_TYPES = (
     "government_guidance",    # Jantri / ready-reckoner rate
     "developer_quote",        # price quoted by builder
     "user_submitted",         # entered by a platform user
+    "reported_transaction",   # actual sale price reported by a partner (broker / valuer), NOT registry-verified
     "synthetic_demo",         # generated for demonstration only, NOT real
 )
 PROPERTY_TYPES = ("Apartment", "Villa", "Independent House", "Plot", "Commercial")
@@ -38,6 +39,19 @@ CONDITIONS = ("Needs Renovation", "Average", "Good", "Excellent")
 VERIFICATION = ("unverified", "partially_verified", "verified", "synthetic")
 ROLES = ("user", "professional", "admin")
 LICENCE_STATUS = ("public_domain", "licensed", "permission_granted", "pending", "not_permitted", "internal")
+# Licences that allow data to be imported and used.
+USABLE_LICENCES = ("public_domain", "licensed", "permission_granted", "internal")
+SOURCE_TYPES = ("government", "licensed_provider", "partner", "user", "synthetic")
+# Which price types each kind of source may supply. Stops, e.g., a listings feed being labelled "verified sale".
+PRICE_TYPES_BY_SOURCE = {
+    "government": ("verified_transaction", "government_guidance"),
+    "licensed_provider": ("verified_transaction", "advertised_listing", "developer_quote", "reported_transaction"),
+    "partner": ("reported_transaction", "advertised_listing", "developer_quote"),
+    "user": ("user_submitted",),
+    "synthetic": ("synthetic_demo",),
+}
+INDEX_SERIES = ("RBI_HPI", "NHB_RESIDEX")
+INFRA_STATUS = ("operational", "under_construction", "approved", "proposed", "placeholder")
 
 _price_type_check = "price_type IN ('" + "','".join(PRICE_TYPES) + "')"
 
@@ -109,6 +123,7 @@ class Locality(Base):
     longitude: Mapped[float | None] = mapped_column(Float)
     description: Mapped[str | None] = mapped_column(Text)
     profile: Mapped[dict | None] = mapped_column(JSON)   # synthetic indicator scores (connectivity, social infra…)
+    aliases: Mapped[list | None] = mapped_column(JSON)   # other spellings accepted by the import tool
     data_label: Mapped[str] = mapped_column(String(30), default="synthetic_demo")
     source_id: Mapped[int | None] = mapped_column(ForeignKey("data_sources.id"))
     __table_args__ = (UniqueConstraint("name", "city", name="uq_locality_city"),)
@@ -129,6 +144,8 @@ class Project(Base):
     longitude: Mapped[float | None] = mapped_column(Float)
     is_synthetic: Mapped[bool] = mapped_column(Boolean, default=False)
     source_id: Mapped[int | None] = mapped_column(ForeignKey("data_sources.id"))
+    source_url: Mapped[str | None] = mapped_column(String(500))   # page where the fact can be checked
+    import_job_id: Mapped[int | None] = mapped_column(ForeignKey("import_jobs.id", ondelete="SET NULL"), index=True)
 
     locality: Mapped[Locality] = relationship()
     developer: Mapped[Developer | None] = relationship()
@@ -161,6 +178,7 @@ class Property(Base):
     verification_status: Mapped[str] = mapped_column(String(30), default="unverified")
     is_synthetic: Mapped[bool] = mapped_column(Boolean, default=False)
     created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    import_job_id: Mapped[int | None] = mapped_column(ForeignKey("import_jobs.id", ondelete="SET NULL"), index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
     __table_args__ = (
         CheckConstraint("carpet_area > 0", name="ck_prop_area_pos"),
@@ -205,6 +223,7 @@ class Listing(Base):
     listed_date: Mapped[date] = mapped_column(Date)
     status: Mapped[str] = mapped_column(String(20), default="active")
     source_id: Mapped[int | None] = mapped_column(ForeignKey("data_sources.id"))
+    dedupe_hash: Mapped[str | None] = mapped_column(String(64), unique=True)
     __table_args__ = (
         CheckConstraint(_price_type_check, name="ck_lst_price_type"),
         Index("ix_lst_loc_date", "locality_id", "listed_date"),
@@ -235,10 +254,14 @@ class RentalRecord(Base):
 class Infrastructure(Base):
     __tablename__ = "infrastructure"
     id: Mapped[int] = mapped_column(primary_key=True)
-    locality_id: Mapped[int] = mapped_column(ForeignKey("localities.id"), index=True)
+    locality_id: Mapped[int | None] = mapped_column(ForeignKey("localities.id"), index=True)  # empty = city-wide
     name: Mapped[str] = mapped_column(String(200))
     category: Mapped[str] = mapped_column(String(40))    # metro / highway / school / hospital / employment / retail
-    status: Mapped[str] = mapped_column(String(30))      # operational / under_construction / proposed / placeholder
+    status: Mapped[str] = mapped_column(String(30))      # see INFRA_STATUS
+    details: Mapped[str | None] = mapped_column(Text)
+    source_url: Mapped[str | None] = mapped_column(String(500))
+    as_of: Mapped[date | None] = mapped_column(Date)     # when the fact was checked
+    import_job_id: Mapped[int | None] = mapped_column(ForeignKey("import_jobs.id", ondelete="SET NULL"), index=True)
     distance_km: Mapped[float | None] = mapped_column(Float)
     latitude: Mapped[float | None] = mapped_column(Float)
     longitude: Mapped[float | None] = mapped_column(Float)
@@ -365,7 +388,8 @@ class ImportJob(Base):
     user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     filename: Mapped[str] = mapped_column(String(255))
     source_id: Mapped[int | None] = mapped_column(ForeignKey("data_sources.id"))
-    status: Mapped[str] = mapped_column(String(20))       # completed / partial / failed
+    kind: Mapped[str] = mapped_column(String(20), default="prices")   # prices / index / guidance / infrastructure / project
+    status: Mapped[str] = mapped_column(String(20))       # completed / partial / failed / undone
     rows_total: Mapped[int] = mapped_column(Integer, default=0)
     rows_imported: Mapped[int] = mapped_column(Integer, default=0)
     rows_duplicate: Mapped[int] = mapped_column(Integer, default=0)
@@ -393,3 +417,38 @@ class ApiUsage(Base):
     status_code: Mapped[int] = mapped_column(Integer)
     duration_ms: Mapped[float] = mapped_column(Float)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
+
+
+# ---- Official reference data (Stage 2) ----------------------------------------------
+class PriceIndexPoint(Base):
+    """One quarter of an official house-price index (e.g. RBI HPI, NHB RESIDEX) for a city.
+    Index levels are only comparable within the same series and base year."""
+    __tablename__ = "price_index_points"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    series: Mapped[str] = mapped_column(String(30))           # RBI_HPI / NHB_RESIDEX
+    geography: Mapped[str] = mapped_column(String(80))        # e.g. Ahmedabad
+    period: Mapped[str] = mapped_column(String(10))           # e.g. 2025Q4 (calendar quarter)
+    value: Mapped[float] = mapped_column(Float)               # index level as published
+    base: Mapped[str | None] = mapped_column(String(40))      # e.g. "2017-18=100"
+    yoy_pct: Mapped[float | None] = mapped_column(Float)      # year-on-year change, as published
+    source_id: Mapped[int | None] = mapped_column(ForeignKey("data_sources.id"))
+    source_url: Mapped[str | None] = mapped_column(String(500))
+    published_on: Mapped[date | None] = mapped_column(Date)
+    import_job_id: Mapped[int | None] = mapped_column(ForeignKey("import_jobs.id", ondelete="SET NULL"), index=True)
+    __table_args__ = (UniqueConstraint("series", "geography", "period", name="uq_index_point"),)
+
+
+class GuidanceRate(Base):
+    """Government guidance rate (Jantri) for a zone inside a locality. For stamp duty, NOT a market price."""
+    __tablename__ = "guidance_rates"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    locality_id: Mapped[int] = mapped_column(ForeignKey("localities.id"), index=True)
+    zone: Mapped[str] = mapped_column(String(200))            # zone / survey area as printed in the Jantri
+    rate_kind: Mapped[str] = mapped_column(String(30))        # land / residential_built / commercial_built
+    rate_per_sqm: Mapped[float] = mapped_column(Float)        # ₹ per square metre, as published
+    effective_from: Mapped[date | None] = mapped_column(Date)
+    checked_on: Mapped[date] = mapped_column(Date)
+    source_id: Mapped[int | None] = mapped_column(ForeignKey("data_sources.id"))
+    source_url: Mapped[str | None] = mapped_column(String(500))
+    import_job_id: Mapped[int | None] = mapped_column(ForeignKey("import_jobs.id", ondelete="SET NULL"), index=True)
+    __table_args__ = (CheckConstraint("rate_per_sqm > 0", name="ck_guidance_rate_pos"),)

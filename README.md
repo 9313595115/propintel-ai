@@ -22,7 +22,7 @@ propintel-ai/
 │   │   ├── synthetic.py  deterministic synthetic market generator
 │   │   └── seed.py     creates plans, sources, demo users, trains the model, demo valuations
 │   ├── migrations/     Alembic migrations
-│   └── tests/          pytest suite (26 tests)
+│   └── tests/          pytest suite (36 tests)
 ├── frontend/           Next.js 15 (App Router) + TypeScript + Tailwind + Recharts + Leaflet
 └── docs/               PRD, architecture, database, milestones, data strategy
 ```
@@ -127,9 +127,9 @@ See [docs/03-DATABASE-SCHEMA.md](docs/03-DATABASE-SCHEMA.md).
 ## 7. Testing
 
 ```powershell
-cd backend; python -m pytest -q          # 26 tests: engines, maths, API journey, RBAC, gating, imports, DPDP
+cd backend; python -m pytest -q          # 36 tests: engines, maths, API journey, RBAC, gating, imports + safety rules, DPDP
 cd frontend; npm run typecheck; npm run build
-cd frontend; npm run test:e2e           # 38 browser tests (needs both servers running; uses the Edge browser)
+cd frontend; npm run test:e2e           # 39 browser tests (needs both servers running; uses the Edge browser)
 ```
 
 What each test covers, and what isn't covered: [docs/08-TESTING.md](docs/08-TESTING.md).

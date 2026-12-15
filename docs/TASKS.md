@@ -24,8 +24,8 @@ Updated: 14 Dec 2026
 
 ## ⏳ Stage 2: real data (branch stage2/data-plan)
 - [x] 2a Research: official, licensed, partnership and forbidden sources; legal and privacy points; import-tool audit (docs/09-DATA-ACQUISITION-PLAN.md)
-- [ ] 2b Import-tool fixes I1–I9 (licence check, price-type rules, listing duplicates, preview + undo, locality names, units, new import types, personal-data block, real/synthetic separation): awaiting approval
-- [ ] 2c Load free official data: RBI HPI + NHB RESIDEX city index, Jantri for pilot localities, official metro / RERA facts: awaiting approval
+- [x] 2b Import-tool fixes I1–I9: licence check, price-type rules (new type reported_transaction), listing duplicates, preview + undo, locality spellings and suggestions, units and area basis, 4 new import types, personal-data block, real/synthetic separation (ANALYTICS_DATA). 10 new backend tests. Adding new localities deferred to Stage 3
+- [~] 2c Free official data: metro facts loaded (4, with links and dates; fake metro placeholders removed). RBI HPI, NHB RESIDEX, Jantri and GujRERA NOT loaded: reuse terms unconfirmed (sources recorded as pending, so imports are blocked) and the RBI/NHB sites fail a security-certificate check on this network. Templates are ready
 - [ ] 2d Draft enquiry to licensed providers (Liases Foras, PropEquity, Propstack). The founder sends it; no purchase without approval
 - [ ] 2e Broker / valuer data-sharing pilot outline (for a lawyer to review)
 
@@ -33,6 +33,7 @@ Updated: 14 Dec 2026
 - Security advisory in a tool bundled inside Next.js 15 (PostCSS; 1 high, 1 moderate per npm audit). It only processes our own style files while building, so local risk is low. The fix is an upgrade to Next.js 16, a major change that needs approval and its own testing.
 - Node.js 22 LTS should be installed properly (it currently runs from a temporary folder).
 - Listings imports don't yet detect duplicates across different files.
+- Production builds download two Google fonts. A flaky or filtered internet connection can make one build attempt fail; retrying works. Consider bundling the fonts locally before launch.
 - Search box: pressing Enter in the first moment after opening, before results load, does nothing.
 
 ## 🔜 Later stages

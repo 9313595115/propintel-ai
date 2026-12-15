@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+from pathlib import Path
 from datetime import date, datetime, timezone
 
 from sqlalchemy import func, select
@@ -30,6 +31,7 @@ from .models import (
 )
 from .schemas import PropertyIn
 from .security import hash_password
+from .services import importer
 from .services.valuations import create_valuation
 from . import synthetic
 
@@ -68,8 +70,22 @@ SOURCES = [
     dict(name="User submissions", source_type="user", licence_status="internal", verification_status="unverified",
          notes="Property details entered by platform users (consented). Unverified."),
     dict(name="Gujarat Revenue Department (Jantri / registration data)", source_type="government",
-         url="https://revenuedepartment.gujarat.gov.in/", licence_status="pending", verification_status="unverified",
-         is_active=False, notes="Not integrated. Commercial reuse terms to be confirmed before any use."),
+         url="https://garvi.gujarat.gov.in/", licence_status="pending", verification_status="unverified",
+         is_active=False, notes="Jantri (guidance) rates and registration records via GARVI. Reuse terms not yet "
+         "confirmed, so imports are blocked. Registration records contain personal names: never import those."),
+    dict(name="Reserve Bank of India: House Price Index (DBIE)", source_type="government",
+         url="https://data.rbi.org.in/", licence_status="pending", verification_status="unverified", is_active=False,
+         notes="Quarterly city index incl. Ahmedabad. RBI's older DBIE disclaimer permits reproduction with "
+         "acknowledgement of the source, but the current site states 'All Rights Reserved'. Confirm the terms, then "
+         "set the licence and import with the 'index' template."),
+    dict(name="National Housing Bank: RESIDEX", source_type="government", url="https://www.nhb.org.in/residex/",
+         licence_status="pending", verification_status="unverified", is_active=False,
+         notes="Quarterly index for 50 cities incl. Ahmedabad (base 2017-18). Reuse terms not found: confirm first."),
+    dict(name="Ahmedabad Metro: public announcements", source_type="government",
+         url="https://www.gujaratmetrorail.com/", licence_status="public_domain", verification_status="partially_verified",
+         is_active=True, collection_date=date(2026, 12, 15),
+         notes="Facts announced by the Government of India / GMRC, restated in our own words with a link to where each "
+         "can be checked (government page or Wikipedia's sourced article). No text or dataset copied. Re-check before launch."),
     dict(name="Gujarat RERA (GujRERA)", source_type="government", url="https://gujrera.gujarat.gov.in/",
          licence_status="pending", verification_status="unverified", is_active=False,
          notes="Project registration details. Not integrated; reuse terms to be confirmed. No scraping."),
@@ -84,6 +100,18 @@ SOURCES = [
          notes="Placeholder for a commercial registry/transaction data licence."),
     dict(name="Broker partnership feed (planned)", source_type="partner", licence_status="pending",
          verification_status="unverified", is_active=False, notes="Placeholder: data-sharing agreement required."),
+]
+
+# Other spellings of the pilot localities that the import tool accepts.
+LOCALITY_ALIASES = {
+    "sg-highway": ["Sarkhej Gandhinagar Highway", "Sarkhej-Gandhinagar Highway", "SG Road", "S G Road"],
+    "prahlad-nagar": ["Prahladnagar"],
+    "south-bopal": ["Bopal South"],
+}
+
+OFFICIAL_DIR = Path(__file__).resolve().parents[1] / "data" / "official"
+OFFICIAL_FILES = [  # (file, import kind, data source name)
+    ("ahmedabad_metro_facts.csv", "infrastructure", "Ahmedabad Metro: public announcements"),
 ]
 
 DEMO_PROPERTIES = [  # (input, asking-price multiplier vs estimate; illustrative only)
@@ -116,7 +144,9 @@ def seed(db: Session) -> None:
     print("Seeding data sources, plans, users…")
     srcs = {}
     for s in SOURCES:
-        ds = DataSource(collection_date=date.today() if s["source_type"] in ("synthetic",) else None, **s)
+        s = dict(s)
+        cd = s.pop("collection_date", date.today() if s["source_type"] == "synthetic" else None)
+        ds = DataSource(collection_date=cd, **s)
         db.add(ds)
         srcs[s["name"]] = ds
     for p in PLANS:
@@ -140,7 +170,7 @@ def seed(db: Session) -> None:
                      description=spec.profile["character"],
                      profile={**{k: v for k, v in spec.profile.items() if k != "character"},
                               "supply_score": spec.supply_score},
-                     data_label="synthetic_demo", source_id=syn_id)
+                     aliases=LOCALITY_ALIASES.get(spec.slug, []), data_label="synthetic_demo", source_id=syn_id)
         db.add(l)
         locs[spec.slug] = l
     devs = {}
@@ -188,9 +218,17 @@ def seed(db: Session) -> None:
                             price_type="synthetic_demo", observed_date=r["date"], source_id=syn_id))
     for i in g["infrastructure"]:
         db.add(Infrastructure(locality_id=locs[i["locality"]].id, name=i["name"], category=i["category"],
-                              status=i["status"], distance_km=i["distance_km"], latitude=i["lat"],
-                              longitude=i["lon"], data_label="synthetic_demo", source_id=syn_id))
+                              status=i["status"], data_label="synthetic_demo", source_id=syn_id))
     db.commit()
+
+    print("Importing official facts (data/official)…")
+    for fname, kind, source_name in OFFICIAL_FILES:
+        path = OFFICIAL_DIR / fname
+        src = db.scalars(select(DataSource).where(DataSource.name == source_name)).one()
+        r = importer.run_import(db, fname, path.read_bytes(), src, None, kind=kind)
+        print(f"  {fname}: {r['status']}, {r['rows_imported']} rows")
+        if r["status"] != "completed":
+            raise SystemExit(f"Official file {fname} did not import cleanly: {r['errors'] or r['refused']}")
 
     print("Training valuation model…")
     datastore.invalidate()
@@ -217,9 +255,19 @@ def seed(db: Session) -> None:
     print("Done.")
 
 
+def _stamp_schema() -> None:
+    """Record that the tables match the latest migration, so future `alembic upgrade` runs work."""
+    from alembic import command
+    from alembic.config import Config
+    command.stamp(Config(str(Path(__file__).resolve().parents[1] / "alembic.ini")), "head")
+
+
 def reset() -> None:
     Base.metadata.drop_all(engine)
+    with engine.begin() as c:
+        c.exec_driver_sql("DROP TABLE IF EXISTS alembic_version")
     Base.metadata.create_all(engine)
+    _stamp_schema()
     for f in valuation.MODEL_DIR.glob("*.joblib"):
         f.unlink()
     valuation._bundle = None
