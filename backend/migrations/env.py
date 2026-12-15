@@ -22,7 +22,9 @@ from app.config import get_settings
 from app.database import Base
 from app import models  # noqa: F401  (registers all tables)
 
-config.set_main_option("sqlalchemy.url", get_settings().database_url)
+# "%" must be doubled: Alembic's settings reader treats a lone "%" as special,
+# and an encoded password (e.g. "%40" for "@") contains one.
+config.set_main_option("sqlalchemy.url", get_settings().database_url.replace("%", "%%"))
 target_metadata = Base.metadata
 
 # other values from the config, defined by the needs of env.py,
