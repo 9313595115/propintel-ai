@@ -25,3 +25,5 @@ hash; invalid rows are reported with reasons. Each job is logged in `import_jobs
 ## Quality & accuracy
 When real data arrives: hold out the most recent quarter, report median absolute % error and range coverage
 per locality and property type, publish the results on /methodology, and retrain on a schedule with versioned models.
+
+> **Update (Stage 2, Dec 2026):** the researched, detailed plan with current sources, costs and licences is in [09-DATA-ACQUISITION-PLAN.md](09-DATA-ACQUISITION-PLAN.md).
