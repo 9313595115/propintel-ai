@@ -3,6 +3,10 @@
 Status: prototype on **synthetic demonstration data**. Being online does not change that: every
 estimate still carries the "DEMONSTRATION ESTIMATE" label.
 
+Live since 15 Dec 2026:
+- Website: https://propintel-web.onrender.com
+- API: https://propintel-api-5a7z.onrender.com (Render added `-5a7z` to the name)
+
 ## What runs where
 
 | Part | Where | Plan | Cost |
@@ -31,7 +35,7 @@ All set in the Render dashboard; none are stored in the code.
 | API | `CORS_ORIGINS` | the website address, e.g. `https://propintel-web.onrender.com` |
 | API | `JWT_SECRET`, `DEMO_ADMIN_PASSWORD`, `DEMO_INVESTOR_PASSWORD`, `DEMO_FREE_PASSWORD` | random values Render creates; open the service's *Environment* tab to see the demo passwords |
 | API | `ANTHROPIC_API_KEY` | optional; leave empty to use the built-in assistant (no cost) |
-| Website | `NEXT_PUBLIC_API_URL` | the API address, e.g. `https://propintel-api.onrender.com` |
+| Website | `NEXT_PUBLIC_API_URL` | the API address, e.g. `https://propintel-api-5a7z.onrender.com` |
 
 The demo passwords written in `backend/app/seed.py` are for a copy on your own computer only. The
 online copy uses the generated ones, so reading the code does not give anyone admin access.
