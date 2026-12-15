@@ -65,8 +65,13 @@ def _metrics(y_true_psf, y_pred_psf, areas) -> dict:
     }
 
 
-def train(db: Session) -> dict:
-    """Train both models, measure accuracy, save to disk and register the version in the DB."""
+def train(db: Session, register: bool = True) -> dict:
+    """Train both models, measure accuracy, save to disk and register the version in the DB.
+
+    register=False rebuilds the saved model file without recording a new version. It is used when
+    the file is missing (e.g. a free cloud server that forgets its files on restart) but the
+    training data and the active version in the database are unchanged.
+    """
     data = datastore.load(db, force=True)
     txn = data["txn"].copy()
     loc_ids = sorted(data["localities"]["locality_id"].tolist())
@@ -104,8 +109,14 @@ def train(db: Session) -> dict:
     hed_full = Ridge(alpha=0.5).fit(X, y)
     gbm_full = _make_gbm().fit(X, y)
 
-    n_existing = db.scalar(select(ModelVersion.id).order_by(ModelVersion.id.desc())) or 0
-    version = f"val-v{n_existing + 1}-{GBM_NAME.lower()}"
+    active = None if register else db.scalars(
+        select(ModelVersion).where(ModelVersion.engine == "valuation", ModelVersion.is_active.is_(True))).first()
+    if active is None:
+        register = True
+        n_existing = db.scalar(select(ModelVersion.id).order_by(ModelVersion.id.desc())) or 0
+        version = f"val-v{n_existing + 1}-{GBM_NAME.lower()}"
+    else:
+        version = active.version
     bundle = {
         "version": version, "hedonic": hed_full, "gbm": gbm_full, "columns": list(X.columns),
         "locality_ids": loc_ids, "q_global": q_global, "q_by_type": q_by_type, "metrics": metrics,
@@ -116,11 +127,12 @@ def train(db: Session) -> dict:
     MODEL_DIR.mkdir(parents=True, exist_ok=True)
     joblib.dump(bundle, MODEL_DIR / "valuation_active.joblib")
 
-    db.execute(update(ModelVersion).where(ModelVersion.engine == "valuation").values(is_active=False))
-    db.add(ModelVersion(version=version, engine="valuation",
-                        algorithm=f"Ensemble: {int(W_XGB*100)}% {GBM_NAME} + {int(W_HED*100)}% hedonic ridge (log ₹/sqft)",
-                        metrics=metrics, training_rows=len(X), is_active=True))
-    db.commit()
+    if register:
+        db.execute(update(ModelVersion).where(ModelVersion.engine == "valuation").values(is_active=False))
+        db.add(ModelVersion(version=version, engine="valuation",
+                            algorithm=f"Ensemble: {int(W_XGB*100)}% {GBM_NAME} + {int(W_HED*100)}% hedonic ridge (log ₹/sqft)",
+                            metrics=metrics, training_rows=len(X), is_active=True))
+        db.commit()
     global _bundle
     _bundle = bundle
     return bundle
@@ -130,7 +142,7 @@ def get_model(db: Session) -> dict:
     global _bundle
     if _bundle is None:
         path = MODEL_DIR / "valuation_active.joblib"
-        _bundle = joblib.load(path) if path.exists() else train(db)
+        _bundle = joblib.load(path) if path.exists() else train(db, register=False)
     return _bundle
 
 

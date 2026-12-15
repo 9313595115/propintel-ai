@@ -1,0 +1,50 @@
+# Render "Blueprint": describes the two online services so Render can create them in one go.
+# Both use Render's FREE plan (they sleep after 15 minutes without visitors; the first visit
+# after that takes about a minute to wake up). The database lives on alwaysdata (free plan).
+#
+# Values marked "sync: false" are typed in by you in the Render dashboard; they are never
+# stored in this file. Values marked "generateValue" are random secrets Render creates.
+services:
+  - type: web
+    name: propintel-api
+    runtime: python
+    plan: free
+    region: frankfurt          # closest Render region to alwaysdata's servers in France
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    # First start: creates the tables and the demo data (skipped when already there), then starts the API.
+    startCommand: python -m app.seed && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: DATABASE_URL          # alwaysdata PostgreSQL address, including its password
+        sync: false
+      - key: CORS_ORIGINS          # the website's address, e.g. https://propintel-web.onrender.com
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DEMO_ADMIN_PASSWORD
+        generateValue: true
+      - key: DEMO_INVESTOR_PASSWORD
+        generateValue: true
+      - key: DEMO_FREE_PASSWORD
+        generateValue: true
+      - key: ANALYTICS_DATA
+        value: synthetic
+      - key: ANTHROPIC_API_KEY     # optional; empty = the built-in assistant answers without AI
+        sync: false
+
+  - type: web
+    name: propintel-web
+    runtime: node
+    plan: free
+    region: frankfurt
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    startCommand: npx next start -p $PORT
+    envVars:
+      - key: NODE_VERSION
+        value: 22.12.0
+      - key: NEXT_PUBLIC_API_URL   # the API's address, e.g. https://propintel-api.onrender.com
+        sync: false

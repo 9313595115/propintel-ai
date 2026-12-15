@@ -8,7 +8,8 @@ Creates: data-source register, 5 localities, synthetic projects, properties,
 transactions, listings and rentals, infrastructure placeholders, plans, demo
 users, a trained valuation model and sample valuations for investor-demo mode.
 
-DEMO ACCOUNTS (test credentials for this prototype only; change or remove before any real launch):
+DEMO ACCOUNTS (local defaults for this prototype; an online copy sets its own passwords
+through DEMO_ADMIN_PASSWORD, DEMO_INVESTOR_PASSWORD and DEMO_FREE_PASSWORD, see .env.example):
     admin@propintel.demo     / Admin@Demo2026     (admin)
     investor@propintel.demo  / Investor@Demo2026  (premium, used by "Investor demo mode")
     free@propintel.demo      / Free@Demo2026      (free plan, to demo upgrade prompts)
@@ -23,6 +24,7 @@ from datetime import date, datetime, timezone
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from .config import get_settings
 from .database import Base, SessionLocal, engine
 from .engines import datastore, valuation
 from .models import (
@@ -35,10 +37,11 @@ from .services import importer
 from .services.valuations import create_valuation
 from . import synthetic
 
+_cfg = get_settings()
 DEMO_USERS = [
-    ("admin@propintel.demo", "Admin@Demo2026", "Platform Admin (Demo)", "admin", None),
-    ("investor@propintel.demo", "Investor@Demo2026", "Investor Demo User", "user", "premium"),
-    ("free@propintel.demo", "Free@Demo2026", "Free Plan Demo User", "user", None),
+    ("admin@propintel.demo", _cfg.demo_admin_password, "Platform Admin (Demo)", "admin", None),
+    ("investor@propintel.demo", _cfg.demo_investor_password, "Investor Demo User", "user", "premium"),
+    ("free@propintel.demo", _cfg.demo_free_password, "Free Plan Demo User", "user", None),
 ]
 
 PLANS = [
@@ -281,7 +284,11 @@ def main():
     if args.reset:
         reset()
     else:
+        from sqlalchemy import inspect
+        fresh = not inspect(engine).has_table("users")
         Base.metadata.create_all(engine)
+        if fresh:            # brand-new database (e.g. first start online): record the schema version
+            _stamp_schema()
     with SessionLocal() as db:
         seed(db)
 

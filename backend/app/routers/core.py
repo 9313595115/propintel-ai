@@ -412,14 +412,18 @@ def make_report(body: SaveIn, request: Request, user: User = Depends(get_current
     out_dir = Path(settings.reports_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / f"report_{v.id}_{datetime.now():%Y%m%d%H%M%S}.pdf"
-    hist = datastore.quarterly_index(datastore.load(db)["txn"], v.result["locality"]["id"])
-    pdf_report.build(path, v.id, v.result, [{"psf": float(x)} for x in hist.values], user.full_name)
+    _build_pdf(db, v, path, user.full_name)
     rep = Report(user_id=user.id, valuation_id=v.id, title=f"Property report: {property_title(v.result['property'])}",
                  file_path=str(path))
     db.add(rep)
     db.commit()
     audit(db, "report.generate", user.id, {"report_id": rep.id}, request)
     return {"id": rep.id, "title": rep.title, "created_at": rep.created_at.isoformat()}
+
+
+def _build_pdf(db: Session, v, path: Path, name: str) -> None:
+    hist = datastore.quarterly_index(datastore.load(db)["txn"], v.result["locality"]["id"])
+    pdf_report.build(path, v.id, v.result, [{"psf": float(x)} for x in hist.values], name)
 
 
 @router.get("/reports")
@@ -434,7 +438,14 @@ def download(rid: int, user: User = Depends(get_current_user), db: Session = Dep
     if not r or (r.user_id != user.id and user.role != "admin"):
         raise HTTPException(404, "Report not found.")
     if not Path(r.file_path).exists():
-        raise HTTPException(410, "Report file no longer exists. Generate it again.")
+        # The PDF is rebuilt from the saved valuation when the file is gone (for example after a
+        # cloud server restart, which clears local files). The figures come from the stored result.
+        v = db.get(ValuationResult, r.valuation_id)
+        if not v:
+            raise HTTPException(410, "Report file no longer exists. Generate it again.")
+        Path(r.file_path).parent.mkdir(parents=True, exist_ok=True)
+        owner = db.get(User, r.user_id)
+        _build_pdf(db, v, Path(r.file_path), owner.full_name if owner else "")
     return FileResponse(r.file_path, media_type="application/pdf", filename=f"PropIntel_Report_{r.valuation_id}.pdf")
 
 
