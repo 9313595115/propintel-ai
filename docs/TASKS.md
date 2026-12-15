@@ -28,6 +28,7 @@ Updated: 14 Dec 2026
 - [~] 2c Free official data: metro facts loaded (4, with links and dates; fake metro placeholders removed). RBI HPI, NHB RESIDEX, Jantri and GujRERA NOT loaded: reuse terms unconfirmed (sources recorded as pending, so imports are blocked) and the RBI/NHB sites fail a security-certificate check on this network. Templates are ready
 - [x] 2d Enquiry emails drafted (docs/10-DATA-ENQUIRY-EMAILS.md): licensed providers, plus RBI and NHB asking permission to show their index figures. The founder sends them; replies go into the comparison table there; no purchase without approval
 - [ ] 2e Broker / valuer data-sharing pilot outline (for a lawyer to review)
+- [x] 2f Wider source search (docs/11-MORE-DATA-SOURCES.md): about 28 sources. New leads: IndexTap/CRE Matrix (registration-based), PropEquity confirmed for Ahmedabad, PropTiger DataLabs, Housing.com+ISB index (via Aurum PropTech), and Section 57 certified copies to verify reported sales
 
 ## ⚠️ Known issues to fix before going public
 - Security advisory in a tool bundled inside Next.js 15 (PostCSS; 1 high, 1 moderate per npm audit). It only processes our own style files while building, so local risk is low. The fix is an upgrade to Next.js 16, a major change that needs approval and its own testing.
